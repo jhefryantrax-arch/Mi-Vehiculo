@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mi Vehículo — Notas y Control</title>
+  <style>
+    :root {
+      --bg: #0f100f;
+      --topbar: #171817;
+      --card: #1a1b1a;
+      --input: #202221;
+      --text: #f3f4f4;
+      --muted: #9ea3a1;
+      --accent: #00b884;
+      --warn: #f3b84c;
+      --warn-bg: #2a2212;
+      --danger: #e05252;
+      --border: #2c2f2d;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 36px;
+    }
+    .topbar {
+      background: var(--topbar);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .topbar-inner {
+      width: 100%;
+      max-width: 600px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+    .oil-banner {
+      background: var(--warn-bg);
+      border: 1px solid rgba(243, 184, 76, 0.55);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+      display: none;
+    }
+    .oil-banner-title {
+      font-size: 0.88rem;
+      color: var(--warn);
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .oil-banner-value {
+      font-size: 1.65rem;
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1.15;
+    }
+    .oil-banner-sub {
+      font-size: 0.84rem;
+      color: #d6cfc2;
+      margin-top: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 6px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+    }
+    .tab {
+      padding: 11px 10px;
+      background: transparent;
+      color: var(--text);
+      border: none;
+      border-radius: 9px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+    }
+    .tab.active {
+      background: var(--accent);
+      color: #06140f;
+      font-weight: 700;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    label {
+      display: block;
+      font-size: 0.86rem;
+      color: #d8dcd9;
+      font-weight: 600;
+      margin: 10px 0 6px;
+    }
+    .row-2 label { margin-top: 0; }
+    input, select, textarea {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--input);
+      color: var(--text);
+      font-size: 0.98rem;
+      outline: none;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+    }
+    textarea {
+      resize: vertical;
+      min-height: 82px;
+    }
+    button.save-btn {
+      width: 100%;
+      margin-top: 14px;
+      padding: 13px;
+      background: var(--accent);
+      color: #06140f;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .section-heading {
+      text-align: center;
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin: 18px 0 12px;
+      font-weight: 600;
+    }
+    .record {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 10px;
+    }
+    .record-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 4px;
+    }
+    .record-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+    .badge {
+      background: #272a28;
+      color: #cfd4d1;
+      border: 1px solid #383c3a;
+      border-radius: 7px;
+      padding: 3px 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .meta {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .next-oil {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--warn);
+      color: #1a1304;
+      padding: 4px 10px;
+      border-radius: 7px;
+      font-size: 0.83rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .note {
+      font-size: 0.94rem;
+      color: #e4e7e5;
+      white-space: pre-wrap;
+    }
+    .record-footer {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 6px;
+    }
+    .delete-btn {
+      background: transparent;
+      border: none;
+      color: var(--danger);
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 2px 4px;
+    }
+    .backup-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-top: 18px;
+    }
+    .backup-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .backup-sub {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+    .backup-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .btn-secondary {
+      background: var(--input);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 12px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+    }
+    .btn-secondary:hover {
+      border-color: var(--accent);
+    }
+    .hidden { display: none; }
+    @media (max-width: 440px) {
+      .row-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span aria-hidden="true">🚗</span>
+        <span>Mi Vehículo — Notas y Control</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- BANNER DE PRÓXIMO CAMBIO DE ACEITE -->
+    <section id="oil-banner" class="oil-banner">
+      <div class="oil-banner-title">Próximo cambio de aceite (+1,300 km)</div>
+      <div id="oil-next-km" class="oil-banner-value"></div>
+      <div class="oil-banner-sub">
+        <span aria-hidden="true">💧</span>
+        <span id="oil-last-info"></span>
+      </div>
+    </section>
+
+    <!-- PESTAÑAS -->
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('mant')">
+        <span aria-hidden="true">🔧</span>
+        <span>Mantenimientos</span>
+      </button>
+      <button class="tab" onclick="switchTab('piezas')">
+        <span aria-hidden="true">⚙️</span>
+        <span>Cambio de Piezas</span>
+      </button>
+    </div>
+
+    <!-- BLOQUE 1: MANTENIMIENTOS -->
+    <section id="section-mant" class="card">
+      <label for="mant-tipo">Tipo de mantenimiento</label>
+      <select id="mant-tipo">
+        <option value="Cambio de aceite">Cambio de aceite</option>
+        <option value="Mantenimiento general">Mantenimiento general</option>
+        <option value="Revisión de frenos">Revisión de frenos</option>
+        <option value="Otro">Otro</option>
+      </select>
+
+      <div class="row-2" style="margin-top: 10px;">
+        <div>
+          <label for="mant-fecha">Fecha</label>
+          <input type="date" id="mant-fecha">
+        </div>
+        <div>
+          <label for="mant-km">Kilometraje (km)</label>
+          <input type="number" id="mant-km" placeholder="15400">
+        </div>
+      </div>
+
+      <label for="mant-costo">Costo (S/)</label>
+      <input type="number" step="0.01" id="mant-costo" placeholder="45.00">
+
+      <label for="mant-nota">Notas</label>
+      <textarea id="mant-nota" placeholder="Aceite 20W-50, se cambió filtro..."></textarea>
+
+      <button class="save-btn" onclick="saveRecord('mant')">Guardar Mantenimiento</button>
+    </section>
+
+    <!-- BLOQUE 2: CAMBIO DE PIEZAS -->
+    <section id="section-piezas" class="card hidden">
+      <label for="pieza-cat">Pieza reemplazada</label>
+      <select id="pieza-cat">
+        <option value="Llantas">Llantas</option>
+        <option value="Arrastre">Arrastre</option>
+        <option value="Motor">Motor</option>
+        <option value="Toldo">Toldo</option>
+        <option value="Plástico">Plástico</option>
+      </select>
+
+      <div class="row-2" style="margin-top: 10px;">
+        <div>
+          <label for="pieza-fecha">Fecha</label>
+          <input type="date" id="pieza-fecha">
+        </div>
+        <div>
+          <label for="pieza-km">Kilometraje (km)</label>
+          <input type="number" id="pieza-km" placeholder="15400">
+        </div>
+      </div>
+
+      <label for="pieza-costo">Costo (S/)</label>
+      <input type="number" step="0.01" id="pieza-costo" placeholder="120.00">
+
+      <label for="pieza-nota">Detalles / Marca / Notas</label>
+      <textarea id="pieza-nota" placeholder="Llanta trasera reforzada..."></textarea>
+
+      <button class="save-btn" onclick="saveRecord('piezas')">Guardar Cambio de Pieza</button>
+    </section>
+
+    <div class="section-heading">Historial Reciente</div>
+    <div id="records-list"></div>
+
+    <!-- RESPALDO -->
+    <section class="backup-card">
+      <div class="backup-title">
+        <span>Respaldo de datos</span>
+        <span id="backup-count" class="badge">0 registros</span>
+      </div>
+      <div class="backup-sub">Exporta un archivo JSON para guardar en tu celular o Drive, o restaura un respaldo anterior.</div>
+      <div class="backup-actions">
+        <button class="btn-secondary" onclick="exportBackup()">Exportar respaldo</button>
+        <button class="btn-secondary" onclick="document.getElementById('import-file').click()">Importar respaldo</button>
+        <input type="file" id="import-file" accept=".json,application/json" class="hidden" onchange="importBackup(event)">
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let currentTab = 'mant';
+    const STORAGE_KEY = 'bitacora_vehiculo_v1';
+    const OIL_INTERVAL_KM = 1300;
+
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('mant-fecha').value = today;
+    document.getElementById('pieza-fecha').value = today;
+
+    function getRecords() {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    }
+
+    function saveAll(records) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+    }
+
+    function formatKm(num) {
+      return Number(num).toLocaleString('es-PE');
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll('.tab').forEach((el, idx) => {
+        el.classList.toggle('active', (idx === 0 && tab === 'mant') || (idx === 1 && tab === 'piezas'));
+      });
+      document.getElementById('section-mant').classList.toggle('hidden', tab !== 'mant');
+      document.getElementById('section-piezas').classList.toggle('hidden', tab !== 'piezas');
+      render();
+    }
+
+    function saveRecord(type) {
+      const records = getRecords();
+      let item;
+
+      if (type === 'mant') {
+        item = {
+          id: Date.now(),
+          type: 'mant',
+          titulo: document.getElementById('mant-tipo').value,
+          fecha: document.getElementById('mant-fecha').value,
+          km: document.getElementById('mant-km').value,
+          costo: document.getElementById('mant-costo').value,
+          nota: document.getElementById('mant-nota').value.trim()
+        };
+        document.getElementById('mant-km').value = '';
+        document.getElementById('mant-costo').value = '';
+        document.getElementById('mant-nota').value = '';
+      } else {
+        item = {
+          id: Date.now(),
+          type: 'piezas',
+          titulo: document.getElementById('pieza-cat').value,
+          fecha: document.getElementById('pieza-fecha').value,
+          km: document.getElementById('pieza-km').value,
+          costo: document.getElementById('pieza-costo').value,
+          nota: document.getElementById('pieza-nota').value.trim()
+        };
+        document.getElementById('pieza-km').value = '';
+        document.getElementById('pieza-costo').value = '';
+        document.getElementById('pieza-nota').value = '';
+      }
+
+      if (!item.fecha) {
+        alert('Selecciona una fecha.');
+        return;
+      }
+
+      records.push(item);
+      saveAll(records);
+      render();
+    }
+
+    function deleteRecord(id) {
+      if (!confirm('¿Eliminar este registro?')) return;
+      const records = getRecords().filter(r => r.id !== id);
+      saveAll(records);
+      render();
+    }
+
+    function exportBackup() {
+      const records = getRecords();
+      const payload = {
+        app: 'bitacora_vehiculo',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        intervalKm: OIL_INTERVAL_KM,
+        records
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `respaldo-vehiculo-${today}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importBackup(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          const incoming = Array.isArray(parsed) ? parsed : parsed.records;
+          if (!Array.isArray(incoming)) {
+            alert('El archivo de respaldo no tiene un formato válido.');
+            return;
+          }
+
+          const current = getRecords();
+          const replace = confirm(
+            `Se encontraron ${incoming.length} registros en el archivo.\n\nAceptar = Reemplazar datos actuales\nCancelar = Combinar sin duplicar`
+          );
+
+          let finalRecords;
+          if (replace) {
+            finalRecords = incoming;
+          } else {
+            const map = new Map(current.map(r => [r.id, r]));
+            incoming.forEach(r => {
+              if (r && r.id != null) map.set(r.id, r);
+            });
+            finalRecords = Array.from(map.values());
+          }
+
+          saveAll(finalRecords);
+          render();
+          alert('Respaldo importado correctamente.');
+        } catch (e) {
+          alert('No se pudo leer el archivo JSON.');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function updateOilBanner(allRecords) {
+      const banner = document.getElementById('oil-banner');
+      const lastOil = allRecords
+        .filter(r => r.type === 'mant' && r.titulo === 'Cambio de aceite' && r.km && Number(r.km) > 0)
+        .sort((a, b) => b.fecha.localeCompare(a.fecha) || b.id - a.id)[0];
+
+      if (!lastOil) {
+        banner.style.display = 'none';
+        return;
+      }
+
+      const nextKm = Number(lastOil.km) + OIL_INTERVAL_KM;
+      document.getElementById('oil-next-km').textContent = `${formatKm(nextKm)} km`;
+      document.getElementById('oil-last-info').textContent = `Último cambio: ${formatKm(lastOil.km)} km el ${lastOil.fecha}`;
+      banner.style.display = 'block';
+    }
+
+    function render() {
+      const allRecords = getRecords();
+      updateOilBanner(allRecords);
+      document.getElementById('backup-count').textContent =
+        `${allRecords.length} ${allRecords.length === 1 ? 'registro' : 'registros'}`;
+
+      const list = document.getElementById('records-list');
+      const filtered = allRecords
+        .filter(r => r.type === currentTab)
+        .sort((a, b) => b.fecha.localeCompare(a.fecha) || b.id - a.id);
+
+      if (filtered.length === 0) {
+        list.innerHTML = '<p style="text-align:center;color:#777;">Aún no hay registros en esta sección.</p>';
+        return;
+      }
+
+      list.innerHTML = filtered.map(r => {
+        const isOil = r.type === 'mant' && r.titulo === 'Cambio de aceite' && r.km && Number(r.km) > 0;
+        const nextOilHtml = isOil
+          ? `<div class="next-oil">⚠️ Próximo cambio: ${formatKm(Number(r.km) + OIL_INTERVAL_KM)} km</div>`
+          : '';
+
+        return `
+          <div class="record">
+            <div class="record-header">
+              <span class="record-title">${r.titulo}</span>
+              <span class="badge">${r.fecha}</span>
+            </div>
+            <div class="meta">
+              ${r.km ? `Kilometraje: <strong>${formatKm(r.km)} km</strong>` : ''}
+              ${r.km && r.costo ? ' • ' : ''}
+              ${r.costo ? `Costo: <strong>S/ ${Number(r.costo).toFixed(2)}</strong>` : ''}
+            </div>
+            ${nextOilHtml}
+            ${r.nota ? `<div class="note">${r.nota}</div>` : ''}
+            <div class="record-footer">
+              <button class="delete-btn" onclick="deleteRecord(${r.id})">Eliminar</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    render();
+  </script>
+</body>
+</html>
