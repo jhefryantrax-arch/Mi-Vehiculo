@@ -2,174 +2,663 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="Mi Vehículo — Notas y Control: bitácora móvil offline para mantenimientos, cambio de aceite (+1,300 km), cambio de piezas, costos en soles y respaldo JSON o Google Drive.">
+  <meta name="theme-color" content="#171817">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Mi Vehículo">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23171817'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='36'%3E%F0%9F%9A%97%3C/text%3E%3C/svg%3E">
   <title>Mi Vehículo — Notas y Control</title>
   <style>
     :root {
+      color-scheme: dark;
       --bg: #0f100f;
       --topbar: #171817;
       --card: #1a1b1a;
+      --card-elevated: #1e201f;
       --input: #202221;
       --text: #f3f4f4;
+      --text-soft: #d8dcd9;
       --muted: #9ea3a1;
       --accent: #00b884;
+      --accent-hover: #00cf95;
+      --accent-soft: rgba(0, 184, 132, 0.14);
+      --ok-bg: #10241d;
+      --ok-border: rgba(0, 184, 132, 0.5);
       --warn: #f3b84c;
       --warn-bg: #2a2212;
+      --warn-border: rgba(243, 184, 76, 0.55);
       --danger: #e05252;
+      --danger-bg: #2a1515;
+      --danger-border: rgba(224, 82, 82, 0.55);
       --border: #2c2f2d;
+      --border-strong: #3a3f3c;
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+      --radius-lg: 14px;
+      --radius-md: 11px;
+      --radius-sm: 8px;
     }
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body {
+
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
       margin: 0;
+      padding: 0;
       background: var(--bg);
       color: var(--text);
-      padding-bottom: 36px;
+      min-height: 100%;
     }
+
+    body {
+      padding-bottom: calc(44px + env(safe-area-inset-bottom, 0px));
+      line-height: 1.4;
+    }
+
+    /* ---------- TOPBAR ---------- */
     .topbar {
-      background: var(--topbar);
+      background: rgba(23, 24, 23, 0.94);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--border);
-      padding: 14px 18px;
-      display: flex;
-      align-items: center;
-      gap: 12px;
+      padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 12px;
       position: sticky;
       top: 0;
-      z-index: 10;
+      z-index: 30;
     }
+
     .topbar-inner {
       width: 100%;
-      max-width: 600px;
+      max-width: 640px;
       margin: 0 auto;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
     }
+
     .brand {
       display: flex;
       align-items: center;
       gap: 10px;
-      font-size: 1.15rem;
-      font-weight: 700;
+      min-width: 0;
     }
+
+    .brand-icon {
+      font-size: 1.35rem;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.08rem;
+      font-weight: 750;
+      letter-spacing: -0.015em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .topbar-action {
+      background: var(--input);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 7px 11px;
+      font-size: 0.82rem;
+      font-weight: 650;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
+    }
+
+    .topbar-action:hover {
+      border-color: var(--accent);
+      background: #252826;
+    }
+
+    .topbar-action:active {
+      transform: scale(0.97);
+    }
+
+    /* ---------- CONTAINER ---------- */
     .container {
-      max-width: 600px;
+      width: 100%;
+      max-width: 640px;
       margin: 0 auto;
-      padding: 16px;
+      padding: 16px 16px 0;
     }
+
+    /* ---------- OIL BANNER & SEMAFORO ---------- */
     .oil-banner {
       background: var(--warn-bg);
-      border: 1px solid rgba(243, 184, 76, 0.55);
-      border-radius: 12px;
+      border: 1px solid var(--warn-border);
+      border-radius: var(--radius-lg);
       padding: 14px 16px;
       margin-bottom: 14px;
-      display: none;
+      box-shadow: var(--shadow);
+      transition: background 0.2s ease, border-color 0.2s ease;
     }
+
+    .oil-banner.state-empty {
+      background: var(--card);
+      border-color: var(--border);
+      box-shadow: none;
+    }
+
+    .oil-banner.state-ok {
+      background: var(--ok-bg);
+      border-color: var(--ok-border);
+    }
+
+    .oil-banner.state-warn {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+    }
+
+    .oil-banner.state-danger {
+      background: var(--danger-bg);
+      border-color: var(--danger-border);
+    }
+
+    .oil-banner-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
     .oil-banner-title {
-      font-size: 0.88rem;
+      font-size: 0.85rem;
       color: var(--warn);
-      font-weight: 600;
+      font-weight: 700;
       margin-bottom: 4px;
     }
+
+    .oil-banner.state-ok .oil-banner-title { color: var(--accent); }
+    .oil-banner.state-warn .oil-banner-title { color: var(--warn); }
+    .oil-banner.state-danger .oil-banner-title { color: var(--danger); }
+    .oil-banner.state-empty .oil-banner-title { color: var(--text-soft); }
+
     .oil-banner-value {
-      font-size: 1.65rem;
+      font-size: 1.7rem;
       font-weight: 800;
       color: #ffffff;
       line-height: 1.15;
+      letter-spacing: -0.02em;
     }
+
     .oil-banner-sub {
-      font-size: 0.84rem;
+      font-size: 0.83rem;
       color: #d6cfc2;
       margin-top: 6px;
       display: flex;
-      align-items: center;
+      align-items: flex-start;
+      flex-wrap: nowrap;
       gap: 6px;
     }
+
+    .oil-banner.state-ok .oil-banner-sub { color: #b9ddd0; }
+    .oil-banner.state-danger .oil-banner-sub { color: #efc6c6; }
+    .oil-banner.state-empty .oil-banner-sub { color: var(--muted); }
+
+    .traffic-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 750;
+      white-space: nowrap;
+      flex-shrink: 0;
+      border: 1px solid transparent;
+    }
+
+    .traffic-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .traffic-pill.ok {
+      background: rgba(0, 184, 132, 0.16);
+      border-color: rgba(0, 184, 132, 0.45);
+      color: #5ee6be;
+    }
+    .traffic-pill.ok .traffic-dot { background: var(--accent); }
+
+    .traffic-pill.warn {
+      background: rgba(243, 184, 76, 0.18);
+      border-color: rgba(243, 184, 76, 0.5);
+      color: #f9d17b;
+    }
+    .traffic-pill.warn .traffic-dot { background: var(--warn); }
+
+    .traffic-pill.danger {
+      background: rgba(224, 82, 82, 0.2);
+      border-color: rgba(224, 82, 82, 0.55);
+      color: #ff9c9c;
+    }
+    .traffic-pill.danger .traffic-dot { background: var(--danger); }
+
+    .oil-progress-wrap {
+      margin-top: 10px;
+    }
+
+    .oil-progress-track {
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+    }
+
+    .oil-progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      width: 0%;
+      transition: width 0.28s ease, background 0.2s ease;
+    }
+
+    .oil-progress-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      margin-top: 5px;
+      color: #d6cfc2;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .oil-banner.state-ok .oil-progress-meta { color: #b9ddd0; }
+    .oil-banner.state-danger .oil-progress-meta { color: #efc6c6; }
+
+    .odometer-bar {
+      margin-top: 12px;
+      padding-top: 11px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .oil-banner.state-empty .odometer-bar {
+      margin-top: 10px;
+      padding-top: 0;
+      border-top: none;
+    }
+
+    .odometer-label {
+      font-size: 0.82rem;
+      font-weight: 650;
+      color: var(--text-soft);
+      white-space: nowrap;
+    }
+
+    .odometer-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      min-width: 190px;
+    }
+
+    .odometer-controls input {
+      padding: 8px 11px;
+      font-size: 0.92rem;
+      min-height: 38px;
+      background: rgba(15, 16, 15, 0.65);
+    }
+
+    .btn-mini {
+      background: var(--input);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
+      font-size: 0.84rem;
+      font-weight: 650;
+      cursor: pointer;
+      white-space: nowrap;
+      min-height: 38px;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .btn-mini:hover {
+      border-color: var(--accent);
+      background: #272b28;
+    }
+
+    /* ---------- TABS ---------- */
     .tabs {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 8px;
+      gap: 7px;
       background: var(--card);
       border: 1px solid var(--border);
-      padding: 6px;
-      border-radius: 12px;
+      padding: 5px;
+      border-radius: var(--radius-lg);
       margin-bottom: 14px;
     }
+
     .tab {
       padding: 11px 10px;
+      min-height: 44px;
       background: transparent;
-      color: var(--text);
+      color: var(--text-soft);
       border: none;
       border-radius: 9px;
-      font-size: 0.95rem;
-      font-weight: 600;
+      font-size: 0.94rem;
+      font-weight: 650;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 7px;
+      transition: background 0.18s ease, color 0.18s ease;
     }
+
+    .tab:hover:not(.active) {
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+    }
+
     .tab.active {
       background: var(--accent);
       color: #06140f;
-      font-weight: 700;
+      font-weight: 750;
     }
+
+    /* ---------- CARDS & FORMS ---------- */
     .card {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 14px;
+      border-radius: var(--radius-lg);
       padding: 16px;
       margin-bottom: 14px;
     }
+
     .row-2 {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 12px;
+      margin-top: 12px;
     }
+
     label {
       display: block;
-      font-size: 0.86rem;
-      color: #d8dcd9;
-      font-weight: 600;
-      margin: 10px 0 6px;
+      font-size: 0.85rem;
+      color: var(--text-soft);
+      font-weight: 650;
+      margin: 12px 0 6px;
     }
-    .row-2 label { margin-top: 0; }
+
+    .card > label:first-child,
+    .row-2 label {
+      margin-top: 0;
+    }
+
+    .optional-tag {
+      color: var(--muted);
+      font-weight: 500;
+      font-size: 0.78rem;
+    }
+
     input, select, textarea {
       width: 100%;
       padding: 11px 12px;
+      min-height: 44px;
       border-radius: 9px;
       border: 1px solid var(--border);
       background: var(--input);
       color: var(--text);
-      font-size: 0.98rem;
+      font-size: 0.96rem;
       outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
+
+    input::placeholder,
+    textarea::placeholder {
+      color: #6e7572;
+    }
+
     input:focus, select:focus, textarea:focus {
       border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(0, 184, 132, 0.16);
     }
+
+    select {
+      appearance: none;
+      -webkit-appearance: none;
+      padding-right: 36px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%239ea3a1' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 11px center;
+      background-size: 16px 16px;
+      cursor: pointer;
+    }
+
+    button:focus-visible,
+    .switch input:focus-visible + .slider {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
     textarea {
       resize: vertical;
       min-height: 82px;
+      line-height: 1.45;
     }
+
+    .field-hint {
+      font-size: 0.8rem;
+      color: var(--warn);
+      margin-top: 6px;
+      min-height: 0;
+      font-weight: 600;
+    }
+
     button.save-btn {
       width: 100%;
       margin-top: 14px;
-      padding: 13px;
+      padding: 13px 16px;
+      min-height: 48px;
       background: var(--accent);
       color: #06140f;
       border: none;
       border-radius: 10px;
-      font-size: 1rem;
-      font-weight: 700;
+      font-size: 0.98rem;
+      font-weight: 750;
       cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
     }
-    .section-heading {
-      text-align: center;
-      font-size: 0.9rem;
+
+    button.save-btn:hover {
+      background: var(--accent-hover);
+    }
+
+    button.save-btn:active {
+      transform: scale(0.985);
+    }
+
+    /* ---------- PARTS SUMMARY ---------- */
+    .summary-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+
+    .summary-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .summary-title {
+      font-size: 0.93rem;
+      font-weight: 750;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .total-pill {
+      background: var(--accent-soft);
+      color: #5ee6be;
+      border: 1px solid rgba(0, 184, 132, 0.35);
+      border-radius: 8px;
+      padding: 4px 9px;
+      font-size: 0.82rem;
+      font-weight: 750;
+      white-space: nowrap;
+    }
+
+    .parts-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .part-tile {
+      background: var(--input);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 11px;
+      text-align: left;
+      color: var(--text);
+      cursor: pointer;
+      width: 100%;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .part-tile:hover {
+      border-color: var(--border-strong);
+      background: #242725;
+    }
+
+    .part-tile.active-filter {
+      border-color: var(--accent);
+      background: var(--ok-bg);
+    }
+
+    .part-tile-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 3px;
+    }
+
+    .part-name {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .part-amount {
+      font-size: 0.85rem;
+      font-weight: 750;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+
+    .part-meta {
+      font-size: 0.75rem;
       color: var(--muted);
-      margin: 18px 0 12px;
-      font-weight: 600;
+      line-height: 1.3;
     }
+
+    /* ---------- HISTORY SECTION & FILTERS ---------- */
+    .section-head-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 20px 0 10px;
+    }
+
+    .section-heading {
+      font-size: 0.92rem;
+      color: var(--muted);
+      font-weight: 700;
+      margin: 0;
+      letter-spacing: 0.01em;
+    }
+
+    .filter-bar {
+      display: grid;
+      grid-template-columns: 1fr 205px;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .search-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-wrap input {
+      padding-left: 34px;
+      padding-right: 32px;
+      min-height: 40px;
+      font-size: 0.9rem;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 11px;
+      font-size: 0.88rem;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .search-clear {
+      position: absolute;
+      right: 6px;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 1.1rem;
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .search-clear:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+    }
+
+    .filter-bar select {
+      min-height: 40px;
+      font-size: 0.88rem;
+      padding: 8px 34px 8px 10px;
+    }
+
+    /* ---------- RECORD CARDS ---------- */
     .record {
       background: var(--card);
       border: 1px solid var(--border);
@@ -177,33 +666,66 @@
       border-radius: 12px;
       padding: 14px;
       margin-bottom: 10px;
+      transition: border-color 0.15s ease;
     }
+
+    .record.is-oil {
+      border-left-color: var(--warn);
+    }
+
     .record-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      margin-bottom: 4px;
+      margin-bottom: 6px;
     }
+
     .record-title {
-      font-size: 1.05rem;
-      font-weight: 700;
+      font-size: 1.02rem;
+      font-weight: 750;
+      color: var(--text);
     }
+
     .badge {
       background: #272a28;
       color: #cfd4d1;
       border: 1px solid #383c3a;
       border-radius: 7px;
       padding: 3px 8px;
-      font-size: 0.8rem;
-      font-weight: 600;
+      font-size: 0.78rem;
+      font-weight: 650;
       white-space: nowrap;
+      flex-shrink: 0;
     }
+
+    .badge.warn {
+      background: var(--warn-bg);
+      color: var(--warn);
+      border-color: var(--warn-border);
+    }
+
+    .badge.ok {
+      background: var(--ok-bg);
+      color: #5ee6be;
+      border-color: var(--ok-border);
+    }
+
     .meta {
-      font-size: 0.88rem;
+      font-size: 0.87rem;
       color: var(--muted);
       margin-bottom: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 10px;
     }
+
+    .meta strong {
+      color: var(--text-soft);
+      font-weight: 700;
+    }
+
     .next-oil {
       display: inline-flex;
       align-items: center;
@@ -212,71 +734,481 @@
       color: #1a1304;
       padding: 4px 10px;
       border-radius: 7px;
-      font-size: 0.83rem;
-      font-weight: 700;
+      font-size: 0.81rem;
+      font-weight: 750;
       margin-bottom: 8px;
     }
+
     .note {
-      font-size: 0.94rem;
+      font-size: 0.93rem;
       color: #e4e7e5;
       white-space: pre-wrap;
+      word-break: break-word;
+      margin-bottom: 4px;
     }
+
     .record-footer {
       display: flex;
       justify-content: flex-end;
-      margin-top: 6px;
+      align-items: center;
+      gap: 10px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.05);
     }
-    .delete-btn {
+
+    .text-btn {
       background: transparent;
       border: none;
-      color: var(--danger);
-      font-size: 0.86rem;
-      font-weight: 600;
+      font-size: 0.84rem;
+      font-weight: 650;
       cursor: pointer;
-      padding: 2px 4px;
+      padding: 4px 6px;
+      border-radius: 6px;
+      transition: background 0.15s ease;
     }
+
+    .share-link-btn {
+      color: var(--muted);
+    }
+
+    .share-link-btn:hover {
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .delete-btn {
+      color: var(--danger);
+    }
+
+    .delete-btn:hover {
+      background: rgba(224, 82, 82, 0.12);
+    }
+
+    .empty-state {
+      background: var(--card);
+      border: 1px dashed var(--border-strong);
+      border-radius: 12px;
+      padding: 24px 16px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    /* ---------- BACKUP CARD ---------- */
     .backup-card {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 14px 16px;
-      margin-top: 18px;
+      border-radius: var(--radius-lg);
+      padding: 15px 16px;
+      margin-top: 20px;
     }
+
     .backup-title {
-      font-size: 0.92rem;
-      font-weight: 700;
-      margin-bottom: 4px;
+      font-size: 0.95rem;
+      font-weight: 750;
+      margin-bottom: 6px;
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
     }
+
     .backup-sub {
       font-size: 0.82rem;
       color: var(--muted);
-      margin-bottom: 12px;
+      margin-bottom: 8px;
     }
+
+    .backup-status {
+      font-size: 0.8rem;
+      padding: 8px 10px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      border: 1px solid var(--border);
+      background: var(--input);
+      color: var(--text-soft);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .backup-status.is-warn {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: #f9d17b;
+    }
+
+    .backup-status.is-ok {
+      background: var(--ok-bg);
+      border-color: var(--ok-border);
+      color: #8eead0;
+    }
+
     .backup-actions {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 10px;
     }
+
     .btn-secondary {
       background: var(--input);
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 9px;
       padding: 10px 12px;
+      min-height: 44px;
       font-size: 0.9rem;
-      font-weight: 600;
+      font-weight: 650;
       cursor: pointer;
       text-align: center;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: border-color 0.15s ease, background 0.15s ease;
     }
+
     .btn-secondary:hover {
       border-color: var(--accent);
+      background: #252826;
     }
-    .hidden { display: none; }
+
+    .btn-secondary:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    /* ---------- GOOGLE DRIVE OPTIONAL PANEL ---------- */
+    .drive-section {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .drive-toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+    }
+
+    .drive-toggle-label {
+      font-size: 0.86rem;
+      font-weight: 650;
+      color: var(--text-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .drive-toggle-label small {
+      font-size: 0.76rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 44px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+      min-height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: #2e322f;
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      transition: background 0.2s ease;
+      cursor: pointer;
+    }
+
+    .slider::before {
+      content: "";
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      left: 2px;
+      top: 2px;
+      background: #e4e7e5;
+      border-radius: 50%;
+      transition: transform 0.2s ease;
+    }
+
+    .switch input:checked + .slider {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .switch input:checked + .slider::before {
+      transform: translateX(20px);
+      background: #06140f;
+    }
+
+    .drive-panel {
+      margin-top: 12px;
+      background: #141514;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+    }
+
+    .drive-info {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 10px;
+      line-height: 1.45;
+    }
+
+    .drive-info code {
+      background: var(--input);
+      color: var(--text-soft);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.74rem;
+      word-break: break-all;
+    }
+
+    .drive-id-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .drive-id-row input {
+      min-height: 40px;
+      font-size: 0.84rem;
+    }
+
+    .drive-btns {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .drive-btns .btn-secondary {
+      font-size: 0.8rem;
+      padding: 8px 6px;
+      min-height: 40px;
+    }
+
+    .drive-status {
+      margin-top: 9px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .drive-status.ok { color: #5ee6be; }
+    .drive-status.warn { color: var(--warn); }
+    .drive-status.err { color: var(--danger); }
+
+    /* ---------- MODALS ---------- */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--card-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.5);
+    }
+
+    .modal-title {
+      margin: 0 0 8px;
+      font-size: 1.05rem;
+      font-weight: 750;
+    }
+
+    .modal-text {
+      margin: 0 0 14px;
+      font-size: 0.9rem;
+      color: var(--text-soft);
+      line-height: 1.45;
+    }
+
+    .modal-preview {
+      background: #121312;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      font-size: 0.84rem;
+      color: #e4e7e5;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 220px;
+      overflow-y: auto;
+      margin-bottom: 14px;
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .modal-actions-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-accent {
+      background: var(--accent);
+      color: #06140f;
+      border: none;
+      border-radius: 9px;
+      padding: 11px 14px;
+      min-height: 44px;
+      font-size: 0.92rem;
+      font-weight: 750;
+      cursor: pointer;
+    }
+
+    .btn-accent:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-warn {
+      background: var(--warn-bg);
+      color: var(--warn);
+      border: 1px solid var(--warn-border);
+      border-radius: 9px;
+      padding: 11px 14px;
+      min-height: 44px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #ffffff;
+      border: none;
+      border-radius: 9px;
+      padding: 11px 14px;
+      min-height: 44px;
+      font-size: 0.92rem;
+      font-weight: 750;
+      cursor: pointer;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 14px;
+      min-height: 42px;
+      font-size: 0.9rem;
+      font-weight: 650;
+      cursor: pointer;
+    }
+
+    .btn-ghost:hover {
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    /* ---------- TOAST ---------- */
+    .toast-container {
+      position: fixed;
+      left: 50%;
+      bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+      transform: translateX(-50%);
+      z-index: 80;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: calc(100% - 32px);
+      max-width: 420px;
+      pointer-events: none;
+    }
+
+    .toast {
+      background: #232624;
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-left: 4px solid var(--accent);
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .toast.warn { border-left-color: var(--warn); }
+    .toast.err { border-left-color: var(--danger); }
+
+    .footer-note {
+      text-align: center;
+      font-size: 0.76rem;
+      color: #6d7370;
+      margin-top: 18px;
+    }
+
+    .hidden { display: none !important; }
+
+    /* ---------- RESPONSIVE ---------- */
+    @media (max-width: 480px) {
+      .filter-bar {
+        grid-template-columns: 1fr;
+      }
+      .drive-btns {
+        grid-template-columns: 1fr;
+      }
+    }
+
     @media (max-width: 440px) {
-      .row-2 { grid-template-columns: 1fr; }
+      .row-2 {
+        grid-template-columns: 1fr;
+      }
+      .brand h1 {
+        font-size: 0.98rem;
+      }
+      .oil-banner-value {
+        font-size: 1.5rem;
+      }
+    }
+
+    @media (max-width: 360px) {
+      .parts-grid,
+      .backup-actions,
+      .modal-actions-row {
+        grid-template-columns: 1fr;
+      }
     }
   </style>
 </head>
@@ -285,37 +1217,43 @@
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
-        <span aria-hidden="true">🚗</span>
-        <span>Mi Vehículo — Notas y Control</span>
+        <span class="brand-icon" aria-hidden="true">🚗</span>
+        <h1>Mi Vehículo — Notas y Control</h1>
       </div>
+      <button type="button" class="topbar-action" id="btn-share-summary" title="Compartir resumen">
+        <span aria-hidden="true">↗</span>
+        <span>Compartir</span>
+      </button>
     </div>
   </header>
 
   <main class="container">
-    <!-- BANNER DE PRÓXIMO CAMBIO DE ACEITE -->
-    <section id="oil-banner" class="oil-banner">
-      <div class="oil-banner-title">Próximo cambio de aceite (+1,300 km)</div>
-      <div id="oil-next-km" class="oil-banner-value"></div>
-      <div class="oil-banner-sub">
-        <span aria-hidden="true">💧</span>
-        <span id="oil-last-info"></span>
+    <!-- BANNER DE PRÓXIMO CAMBIO DE ACEITE + SEMÁFORO Y KM ACTUAL -->
+    <section id="oil-banner" class="oil-banner state-empty" aria-live="polite">
+      <div id="oil-banner-content"></div>
+      <div class="odometer-bar">
+        <label for="current-km-input" class="odometer-label" style="margin:0;">Km actual:</label>
+        <div class="odometer-controls">
+          <input type="number" id="current-km-input" min="0" inputmode="numeric" placeholder="Ej. 16200">
+          <button type="button" class="btn-mini" id="btn-save-km">Actualizar</button>
+        </div>
       </div>
     </section>
 
     <!-- PESTAÑAS -->
-    <div class="tabs">
-      <button class="tab active" onclick="switchTab('mant')">
+    <nav class="tabs" role="tablist" aria-label="Secciones de registro">
+      <button type="button" class="tab active" role="tab" aria-selected="true" data-tab="mant" id="tab-mant">
         <span aria-hidden="true">🔧</span>
         <span>Mantenimientos</span>
       </button>
-      <button class="tab" onclick="switchTab('piezas')">
+      <button type="button" class="tab" role="tab" aria-selected="false" data-tab="piezas" id="tab-piezas">
         <span aria-hidden="true">⚙️</span>
         <span>Cambio de Piezas</span>
       </button>
-    </div>
+    </nav>
 
     <!-- BLOQUE 1: MANTENIMIENTOS -->
-    <section id="section-mant" class="card">
+    <section id="section-mant" class="card" aria-labelledby="tab-mant">
       <label for="mant-tipo">Tipo de mantenimiento</label>
       <select id="mant-tipo">
         <option value="Cambio de aceite">Cambio de aceite</option>
@@ -324,28 +1262,29 @@
         <option value="Otro">Otro</option>
       </select>
 
-      <div class="row-2" style="margin-top: 10px;">
+      <div class="row-2">
         <div>
           <label for="mant-fecha">Fecha</label>
           <input type="date" id="mant-fecha">
         </div>
         <div>
           <label for="mant-km">Kilometraje (km)</label>
-          <input type="number" id="mant-km" placeholder="15400">
+          <input type="number" id="mant-km" min="0" inputmode="numeric" placeholder="15400">
         </div>
       </div>
+      <div id="oil-calc-hint" class="field-hint hidden"></div>
 
-      <label for="mant-costo">Costo (S/)</label>
-      <input type="number" step="0.01" id="mant-costo" placeholder="45.00">
+      <label for="mant-costo">Costo (S/) <span class="optional-tag">(opcional)</span></label>
+      <input type="number" step="0.01" min="0" inputmode="decimal" id="mant-costo" placeholder="45.00">
 
       <label for="mant-nota">Notas</label>
       <textarea id="mant-nota" placeholder="Aceite 20W-50, se cambió filtro..."></textarea>
 
-      <button class="save-btn" onclick="saveRecord('mant')">Guardar Mantenimiento</button>
+      <button type="button" class="save-btn" id="btn-save-mant">Guardar Mantenimiento</button>
     </section>
 
     <!-- BLOQUE 2: CAMBIO DE PIEZAS -->
-    <section id="section-piezas" class="card hidden">
+    <section id="section-piezas" class="card hidden" aria-labelledby="tab-piezas">
       <label for="pieza-cat">Pieza reemplazada</label>
       <select id="pieza-cat">
         <option value="Llantas">Llantas</option>
@@ -353,145 +1292,728 @@
         <option value="Motor">Motor</option>
         <option value="Toldo">Toldo</option>
         <option value="Plástico">Plástico</option>
+        <option value="Otros">Otros</option>
       </select>
 
-      <div class="row-2" style="margin-top: 10px;">
+      <div class="row-2">
         <div>
           <label for="pieza-fecha">Fecha</label>
           <input type="date" id="pieza-fecha">
         </div>
         <div>
           <label for="pieza-km">Kilometraje (km)</label>
-          <input type="number" id="pieza-km" placeholder="15400">
+          <input type="number" id="pieza-km" min="0" inputmode="numeric" placeholder="15400">
         </div>
       </div>
 
-      <label for="pieza-costo">Costo (S/)</label>
-      <input type="number" step="0.01" id="pieza-costo" placeholder="120.00">
+      <label for="pieza-costo">Costo (S/) <span class="optional-tag">(opcional)</span></label>
+      <input type="number" step="0.01" min="0" inputmode="decimal" id="pieza-costo" placeholder="120.00">
 
       <label for="pieza-nota">Detalles / Marca / Notas</label>
       <textarea id="pieza-nota" placeholder="Llanta trasera reforzada..."></textarea>
 
-      <button class="save-btn" onclick="saveRecord('piezas')">Guardar Cambio de Pieza</button>
+      <button type="button" class="save-btn" id="btn-save-piezas">Guardar Cambio de Pieza</button>
     </section>
 
-    <div class="section-heading">Historial Reciente</div>
+    <!-- RESUMEN DE PIEZAS (SOLO EN PESTAÑA CAMBIO DE PIEZAS) -->
+    <section id="parts-summary" class="summary-card hidden" aria-label="Resumen de gastos por categoría de piezas">
+      <div class="summary-header">
+        <div class="summary-title">
+          <span aria-hidden="true">📊</span>
+          <span>Resumen de piezas</span>
+        </div>
+        <span id="parts-total-badge" class="total-pill">Total: S/ 0.00</span>
+      </div>
+      <div id="parts-grid" class="parts-grid"></div>
+    </section>
+
+    <!-- HISTORIAL RECIENTE + BUSCADOR Y FILTRO -->
+    <div class="section-head-row">
+      <h2 class="section-heading">Historial Reciente</h2>
+      <span id="history-count-badge" class="badge">0 registros</span>
+    </div>
+
+    <div class="filter-bar">
+      <div class="search-wrap">
+        <span class="search-icon" aria-hidden="true">🔍</span>
+        <input type="text" id="search-input" placeholder="Buscar en notas, tipo o km..." autocomplete="off">
+        <button type="button" id="search-clear" class="search-clear hidden" aria-label="Limpiar búsqueda">×</button>
+      </div>
+      <select id="category-filter" aria-label="Filtrar por categoría"></select>
+    </div>
+
     <div id="records-list"></div>
 
-    <!-- RESPALDO -->
-    <section class="backup-card">
+    <!-- RESPALDO Y RECUPERACIÓN -->
+    <section class="backup-card" aria-label="Respaldo de datos">
       <div class="backup-title">
         <span>Respaldo de datos</span>
         <span id="backup-count" class="badge">0 registros</span>
       </div>
       <div class="backup-sub">Exporta un archivo JSON para guardar en tu celular o Drive, o restaura un respaldo anterior.</div>
+      <div id="backup-status" class="backup-status is-warn"></div>
+
       <div class="backup-actions">
-        <button class="btn-secondary" onclick="exportBackup()">Exportar respaldo</button>
-        <button class="btn-secondary" onclick="document.getElementById('import-file').click()">Importar respaldo</button>
-        <input type="file" id="import-file" accept=".json,application/json" class="hidden" onchange="importBackup(event)">
+        <button type="button" class="btn-secondary" id="btn-export">
+          <span aria-hidden="true">⬇️</span>
+          <span>Exportar respaldo</span>
+        </button>
+        <button type="button" class="btn-secondary" id="btn-import">
+          <span aria-hidden="true">⬆️</span>
+          <span>Importar respaldo</span>
+        </button>
+        <input type="file" id="import-file" accept=".json,application/json" class="hidden">
+      </div>
+
+      <!-- INTEGRACIÓN OPCIONAL GOOGLE DRIVE API v3 + GIS -->
+      <div class="drive-section">
+        <label class="drive-toggle-row" for="gdrive-toggle">
+          <span class="drive-toggle-label">
+            <span>Sincronización con Google Drive (opcional)</span>
+            <small>API v3 + Google Identity Services (scope <code>drive.file</code>)</small>
+          </span>
+          <span class="switch">
+            <input type="checkbox" id="gdrive-toggle">
+            <span class="slider"></span>
+          </span>
+        </label>
+
+        <div id="gdrive-panel" class="drive-panel hidden">
+          <div class="drive-info">
+            Guarda y restaura <code>respaldo-vehiculo.json</code> en tu propio Google Drive sin depender de servidores externos.
+            Agrega este origen en tu OAuth Client ID de Google Cloud Console: <code id="current-origin-code"></code>
+          </div>
+          <label for="gdrive-client-id" style="margin-top:0;">CLIENT_ID de Google OAuth</label>
+          <div class="drive-id-row">
+            <input type="text" id="gdrive-client-id" placeholder="123456789-xxxx.apps.googleusercontent.com" autocomplete="off">
+            <button type="button" class="btn-mini" id="btn-save-client-id">Guardar</button>
+          </div>
+          <div class="drive-btns">
+            <button type="button" class="btn-secondary" id="btn-drive-connect">Conectar</button>
+            <button type="button" class="btn-secondary" id="btn-drive-upload" disabled>Subir JSON</button>
+            <button type="button" class="btn-secondary" id="btn-drive-download" disabled>Restaurar</button>
+          </div>
+          <div id="drive-status" class="drive-status">Desconectado. Configura tu CLIENT_ID para sincronizar.</div>
+        </div>
       </div>
     </section>
+
+    <p class="footer-note">Datos guardados localmente en este dispositivo · Funciona sin conexión</p>
   </main>
 
+  <!-- MODAL: ELIMINAR REGISTRO -->
+  <div id="modal-delete" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-delete-title">
+    <div class="modal-card">
+      <h3 id="modal-delete-title" class="modal-title">Eliminar registro</h3>
+      <p id="modal-delete-text" class="modal-text">¿Seguro que deseas eliminar este registro?</p>
+      <div class="modal-actions-row">
+        <button type="button" class="btn-ghost" data-close-modal="modal-delete">Cancelar</button>
+        <button type="button" class="btn-danger" id="btn-confirm-delete">Eliminar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: IMPORTAR RESPALDO -->
+  <div id="modal-import" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-import-title">
+    <div class="modal-card">
+      <h3 id="modal-import-title" class="modal-title">Importar respaldo JSON</h3>
+      <p id="modal-import-text" class="modal-text"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn-accent" id="btn-import-merge">Combinar sin duplicar (recomendado)</button>
+        <button type="button" class="btn-warn" id="btn-import-replace">Reemplazar datos actuales</button>
+        <button type="button" class="btn-ghost" data-close-modal="modal-import">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: COMPARTIR RESUMEN -->
+  <div id="modal-share" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-share-title">
+    <div class="modal-card">
+      <h3 id="modal-share-title" class="modal-title">Compartir resumen</h3>
+      <div id="share-preview" class="modal-preview"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-accent" id="btn-share-whatsapp">Enviar por WhatsApp</button>
+        <div class="modal-actions-row">
+          <button type="button" class="btn-secondary" id="btn-share-copy">Copiar texto</button>
+          <button type="button" class="btn-secondary hidden" id="btn-share-native">Más apps</button>
+        </div>
+        <button type="button" class="btn-ghost" data-close-modal="modal-share">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOASTS -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
   <script>
-    let currentTab = 'mant';
+    'use strict';
+
+    // ------------------------------------------------------------------
+    // Configuración principal
+    // ------------------------------------------------------------------
     const STORAGE_KEY = 'bitacora_vehiculo_v1';
+    const META_KEY = 'bitacora_vehiculo_meta_v1';
+    const KM_KEY = 'bitacora_vehiculo_km_v1';
+    const GDRIVE_KEY = 'bitacora_vehiculo_gdrive_v1';
     const OIL_INTERVAL_KM = 1300;
+    const OIL_WARN_THRESHOLD_KM = 200;
 
-    const today = new Date().toISOString().split('T')[0];
-    document.getElementById('mant-fecha').value = today;
-    document.getElementById('pieza-fecha').value = today;
+    // Opcional: puedes pegar aquí tu OAuth CLIENT_ID de Google Cloud Console
+    // o ingresarlo directamente desde la UI en el toggle de Google Drive.
+    const DEFAULT_GDRIVE_CLIENT_ID = '';
+    const GDRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
+    const GDRIVE_FILENAME = 'respaldo-vehiculo.json';
 
-    function getRecords() {
-      return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    const MANT_CATEGORIES = [
+      'Cambio de aceite',
+      'Mantenimiento general',
+      'Revisión de frenos',
+      'Otro'
+    ];
+
+    const PART_CATEGORIES = [
+      'Llantas',
+      'Arrastre',
+      'Motor',
+      'Toldo',
+      'Plástico',
+      'Otros'
+    ];
+
+    // Estado de la UI
+    let currentTab = 'mant';
+    let searchQuery = '';
+    let categoryFilter = 'all';
+    let pendingDeleteId = null;
+    let pendingImportData = null;
+    let currentShareText = '';
+
+    // Estado de Google Drive (solo se activa si el usuario enciende el toggle)
+    let gdriveAccessToken = null;
+    let gdriveTokenClient = null;
+    let gisScriptPromise = null;
+
+    // ------------------------------------------------------------------
+    // Utilidades
+    // ------------------------------------------------------------------
+    function getLocalToday() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
     }
 
-    function saveAll(records) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
     }
 
     function formatKm(num) {
-      return Number(num).toLocaleString('es-PE');
+      const n = Number(num);
+      if (!Number.isFinite(n)) return '0';
+      return n.toLocaleString('es-PE');
+    }
+
+    function formatMoney(num) {
+      const n = Number(num);
+      if (!Number.isFinite(n)) return '0.00';
+      return n.toLocaleString('es-PE', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    function formatDateTimePe(isoString) {
+      if (!isoString) return '';
+      const date = new Date(isoString);
+      if (Number.isNaN(date.getTime())) return isoString;
+      return date.toLocaleString('es-PE', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+
+    function parsePositiveNum(raw) {
+      if (raw === '' || raw === null || raw === undefined) return null;
+      const n = Number(raw);
+      return Number.isFinite(n) && n >= 0 ? n : null;
+    }
+
+    function generateId() {
+      return Date.now() + Math.floor(Math.random() * 1000);
+    }
+
+    function sortRecordsDesc(a, b) {
+      const dateCmp = String(b.fecha || '').localeCompare(String(a.fecha || ''));
+      if (dateCmp !== 0) return dateCmp;
+      const kmA = Number(a.km) || 0;
+      const kmB = Number(b.km) || 0;
+      if (kmB !== kmA) return kmB - kmA;
+      return String(b.id ?? '').localeCompare(String(a.id ?? ''), undefined, { numeric: true });
+    }
+
+    function showToast(message, variant = 'ok') {
+      const container = document.getElementById('toast-container');
+      while (container.children.length >= 1) {
+        container.firstElementChild.remove();
+      }
+      const el = document.createElement('div');
+      el.className = `toast ${variant === 'ok' ? '' : variant}`;
+      el.textContent = message;
+      container.appendChild(el);
+      requestAnimationFrame(() => el.classList.add('show'));
+      setTimeout(() => {
+        el.classList.remove('show');
+        setTimeout(() => el.remove(), 220);
+      }, 2400);
+    }
+
+    // ------------------------------------------------------------------
+    // Persistencia localStorage
+    // ------------------------------------------------------------------
+    function getRecords() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveAll(records, markModified = true) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      if (markModified) {
+        const meta = getMeta();
+        meta.lastModifiedAt = new Date().toISOString();
+        saveMeta(meta);
+      }
+    }
+
+    function getMeta() {
+      try {
+        return JSON.parse(localStorage.getItem(META_KEY) || '{}') || {};
+      } catch {
+        return {};
+      }
+    }
+
+    function saveMeta(meta) {
+      localStorage.setItem(META_KEY, JSON.stringify(meta));
+    }
+
+    function getCurrentKm() {
+      const raw = localStorage.getItem(KM_KEY);
+      if (raw === null || raw === '') return null;
+      const n = Number(raw);
+      return Number.isFinite(n) && n >= 0 ? n : null;
+    }
+
+    function setCurrentKm(val) {
+      if (val === null || val === '' || val === undefined) {
+        localStorage.removeItem(KM_KEY);
+        return;
+      }
+      const n = Number(val);
+      if (Number.isFinite(n) && n >= 0) {
+        localStorage.setItem(KM_KEY, String(Math.round(n)));
+      }
+    }
+
+    function getGdriveConfig() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(GDRIVE_KEY) || '{}') || {};
+        return {
+          enabled: Boolean(saved.enabled),
+          clientId: saved.clientId || DEFAULT_GDRIVE_CLIENT_ID || ''
+        };
+      } catch {
+        return { enabled: false, clientId: DEFAULT_GDRIVE_CLIENT_ID || '' };
+      }
+    }
+
+    function saveGdriveConfig(cfg) {
+      localStorage.setItem(GDRIVE_KEY, JSON.stringify(cfg));
+    }
+
+    // Normaliza un registro importado para evitar errores por campos faltantes
+    function normalizeRecord(r, index) {
+      if (!r || typeof r !== 'object') return null;
+      const type = r.type === 'piezas' ? 'piezas' : 'mant';
+      const fallbackId = `${Date.now()}_${index}`;
+      return {
+        id: r.id !== undefined && r.id !== null && r.id !== '' ? r.id : fallbackId,
+        type,
+        titulo: String(r.titulo || (type === 'mant' ? 'Otro' : 'Otros')).trim(),
+        fecha: String(r.fecha || getLocalToday()).slice(0, 10),
+        km: r.km !== undefined && r.km !== null ? String(r.km).trim() : '',
+        costo: r.costo !== undefined && r.costo !== null ? String(r.costo).trim() : '',
+        nota: r.nota !== undefined && r.nota !== null ? String(r.nota).trim() : ''
+      };
+    }
+
+    // ------------------------------------------------------------------
+    // Lógica de aceite y semáforo
+    // ------------------------------------------------------------------
+    function getLastOilRecord(allRecords) {
+      return allRecords
+        .filter(r => r.type === 'mant' && r.titulo === 'Cambio de aceite' && Number(r.km) > 0)
+        .sort(sortRecordsDesc)[0] || null;
+    }
+
+    function getOilStatus(lastOil, currentKm) {
+      if (!lastOil) return null;
+      const lastKm = Number(lastOil.km);
+      const nextKm = lastKm + OIL_INTERVAL_KM;
+      if (currentKm === null) {
+        return { lastOil, lastKm, nextKm, currentKm: null, remaining: null, level: 'warn', pct: 0 };
+      }
+      const remaining = nextKm - currentKm;
+      const driven = Math.max(0, currentKm - lastKm);
+      const pct = Math.min(100, Math.round((driven / OIL_INTERVAL_KM) * 100));
+      let level = 'ok';
+      if (remaining < 0) level = 'danger';
+      else if (remaining <= OIL_WARN_THRESHOLD_KM) level = 'warn';
+      return { lastOil, lastKm, nextKm, currentKm, remaining, level, pct };
+    }
+
+    function updateOilCalcHint() {
+      const tipo = document.getElementById('mant-tipo').value;
+      const kmVal = Number(document.getElementById('mant-km').value);
+      const hint = document.getElementById('oil-calc-hint');
+      if (tipo === 'Cambio de aceite' && Number.isFinite(kmVal) && kmVal > 0) {
+        hint.textContent = `Próximo cambio calculado: ${formatKm(kmVal + OIL_INTERVAL_KM)} km (+${formatKm(OIL_INTERVAL_KM)} km)`;
+        hint.classList.remove('hidden');
+      } else {
+        hint.textContent = '';
+        hint.classList.add('hidden');
+      }
+    }
+
+    function renderOilBanner(allRecords) {
+      const banner = document.getElementById('oil-banner');
+      const content = document.getElementById('oil-banner-content');
+      const currentKm = getCurrentKm();
+      const kmInput = document.getElementById('current-km-input');
+      if (document.activeElement !== kmInput) {
+        kmInput.value = currentKm !== null ? String(currentKm) : '';
+      }
+
+      const lastOil = getLastOilRecord(allRecords);
+      const status = getOilStatus(lastOil, currentKm);
+
+      banner.classList.remove('state-empty', 'state-ok', 'state-warn', 'state-danger');
+
+      if (!status) {
+        banner.classList.add('state-empty');
+        content.innerHTML = `
+          <div class="oil-banner-title">Control de aceite (+${formatKm(OIL_INTERVAL_KM)} km)</div>
+          <div class="oil-banner-sub">
+            <span aria-hidden="true">💧</span>
+            <span>Registra un <strong>Cambio de aceite</strong> con kilometraje para activar la alerta automática y el semáforo.</span>
+          </div>
+        `;
+        return;
+      }
+
+      banner.classList.add(`state-${status.level}`);
+
+      let pillHtml = '';
+      let progressHtml = '';
+
+      if (status.remaining !== null) {
+        let labelText = '';
+        let barColor = 'var(--accent)';
+        if (status.level === 'ok') {
+          labelText = `Al día · Faltan ${formatKm(status.remaining)} km`;
+          barColor = 'var(--accent)';
+        } else if (status.level === 'warn') {
+          labelText = status.remaining === 0
+            ? '¡Toca hoy! Llegaste al límite'
+            : `¡Pronto! Faltan ${formatKm(status.remaining)} km`;
+          barColor = 'var(--warn)';
+        } else {
+          labelText = `¡Vencido! Excedido por ${formatKm(Math.abs(status.remaining))} km`;
+          barColor = 'var(--danger)';
+        }
+
+        pillHtml = `
+          <span class="traffic-pill ${status.level}">
+            <span class="traffic-dot" aria-hidden="true"></span>
+            <span>${escapeHtml(labelText)}</span>
+          </span>
+        `;
+
+        progressHtml = `
+          <div class="oil-progress-wrap">
+            <div class="oil-progress-track">
+              <div class="oil-progress-fill" style="width:${status.pct}%;background:${barColor};"></div>
+            </div>
+            <div class="oil-progress-meta">
+              <span>${formatKm(Math.max(0, status.currentKm - status.lastKm))} km recorridos</span>
+              <span>${status.pct}% del ciclo (${formatKm(OIL_INTERVAL_KM)} km)</span>
+            </div>
+          </div>
+        `;
+      } else {
+        pillHtml = `
+          <span class="traffic-pill warn">
+            <span class="traffic-dot" aria-hidden="true"></span>
+            <span>Ingresa tu km actual</span>
+          </span>
+        `;
+      }
+
+      content.innerHTML = `
+        <div class="oil-banner-top">
+          <div>
+            <div class="oil-banner-title">Próximo cambio de aceite (+${formatKm(OIL_INTERVAL_KM)} km)</div>
+            <div class="oil-banner-value">${formatKm(status.nextKm)} km</div>
+          </div>
+          ${pillHtml}
+        </div>
+        <div class="oil-banner-sub">
+          <span aria-hidden="true">💧</span>
+          <span>Último cambio: <strong>${formatKm(status.lastKm)} km</strong> el ${escapeHtml(status.lastOil.fecha)}</span>
+        </div>
+        ${progressHtml}
+      `;
+    }
+
+    // ------------------------------------------------------------------
+    // Pestañas y filtros
+    // ------------------------------------------------------------------
+    function populateCategoryFilter() {
+      const select = document.getElementById('category-filter');
+      const categories = currentTab === 'mant' ? MANT_CATEGORIES : PART_CATEGORIES;
+      const options = [
+        `<option value="all">Todas</option>`,
+        ...categories.map(cat => `<option value="${escapeHtml(cat)}">${escapeHtml(cat)}</option>`)
+      ];
+      select.innerHTML = options.join('');
+      if (categoryFilter !== 'all' && !categories.includes(categoryFilter)) {
+        categoryFilter = 'all';
+      }
+      select.value = categoryFilter;
     }
 
     function switchTab(tab) {
       currentTab = tab;
-      document.querySelectorAll('.tab').forEach((el, idx) => {
-        el.classList.toggle('active', (idx === 0 && tab === 'mant') || (idx === 1 && tab === 'piezas'));
+      categoryFilter = 'all';
+      document.querySelectorAll('.tab').forEach(el => {
+        const isActive = el.dataset.tab === tab;
+        el.classList.toggle('active', isActive);
+        el.setAttribute('aria-selected', String(isActive));
       });
       document.getElementById('section-mant').classList.toggle('hidden', tab !== 'mant');
       document.getElementById('section-piezas').classList.toggle('hidden', tab !== 'piezas');
+      document.getElementById('parts-summary').classList.toggle('hidden', tab !== 'piezas');
+      populateCategoryFilter();
       render();
     }
 
+    // ------------------------------------------------------------------
+    // Resumen de piezas por categoría
+    // ------------------------------------------------------------------
+    function getPartBucket(titulo) {
+      const match = PART_CATEGORIES.find(c => c.toLowerCase() === String(titulo || '').trim().toLowerCase());
+      return match || 'Otros';
+    }
+
+    function renderPartsSummary(allRecords) {
+      if (currentTab !== 'piezas') return;
+      const grid = document.getElementById('parts-grid');
+      const totalBadge = document.getElementById('parts-total-badge');
+      const partRecords = allRecords.filter(r => r.type === 'piezas').sort(sortRecordsDesc);
+
+      const summary = {};
+      PART_CATEGORIES.forEach(cat => {
+        summary[cat] = { total: 0, count: 0, last: null };
+      });
+
+      let grandTotal = 0;
+      partRecords.forEach(r => {
+        const bucket = getPartBucket(r.titulo);
+        const cost = Number(r.costo) || 0;
+        summary[bucket].total += cost;
+        summary[bucket].count += 1;
+        grandTotal += cost;
+        if (!summary[bucket].last) {
+          summary[bucket].last = r;
+        }
+      });
+
+      totalBadge.textContent = `Total: S/ ${formatMoney(grandTotal)}`;
+
+      grid.innerHTML = PART_CATEGORIES.map(cat => {
+        const data = summary[cat];
+        const isActive = categoryFilter === cat;
+        const lastInfo = data.last
+          ? `Último: ${escapeHtml(data.last.fecha)}${data.last.km ? ` · ${formatKm(data.last.km)} km` : ''} (${data.count})`
+          : 'Sin registros';
+
+        return `
+          <button type="button" class="part-tile ${isActive ? 'active-filter' : ''}" data-part-filter="${escapeHtml(cat)}">
+            <div class="part-tile-top">
+              <span class="part-name">${escapeHtml(cat)}</span>
+              <span class="part-amount">S/ ${formatMoney(data.total)}</span>
+            </div>
+            <div class="part-meta">${lastInfo}</div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    // ------------------------------------------------------------------
+    // Guardar y eliminar registros
+    // ------------------------------------------------------------------
     function saveRecord(type) {
-      const records = getRecords();
-      let item;
+      const isMant = type === 'mant';
+      const titulo = document.getElementById(isMant ? 'mant-tipo' : 'pieza-cat').value;
+      const fecha = document.getElementById(isMant ? 'mant-fecha' : 'pieza-fecha').value;
+      const kmRaw = document.getElementById(isMant ? 'mant-km' : 'pieza-km').value.trim();
+      const costoRaw = document.getElementById(isMant ? 'mant-costo' : 'pieza-costo').value.trim();
+      const nota = document.getElementById(isMant ? 'mant-nota' : 'pieza-nota').value.trim();
 
-      if (type === 'mant') {
-        item = {
-          id: Date.now(),
-          type: 'mant',
-          titulo: document.getElementById('mant-tipo').value,
-          fecha: document.getElementById('mant-fecha').value,
-          km: document.getElementById('mant-km').value,
-          costo: document.getElementById('mant-costo').value,
-          nota: document.getElementById('mant-nota').value.trim()
-        };
-        document.getElementById('mant-km').value = '';
-        document.getElementById('mant-costo').value = '';
-        document.getElementById('mant-nota').value = '';
-      } else {
-        item = {
-          id: Date.now(),
-          type: 'piezas',
-          titulo: document.getElementById('pieza-cat').value,
-          fecha: document.getElementById('pieza-fecha').value,
-          km: document.getElementById('pieza-km').value,
-          costo: document.getElementById('pieza-costo').value,
-          nota: document.getElementById('pieza-nota').value.trim()
-        };
-        document.getElementById('pieza-km').value = '';
-        document.getElementById('pieza-costo').value = '';
-        document.getElementById('pieza-nota').value = '';
-      }
-
-      if (!item.fecha) {
-        alert('Selecciona una fecha.');
+      if (!fecha) {
+        showToast('Selecciona una fecha.', 'warn');
+        document.getElementById(isMant ? 'mant-fecha' : 'pieza-fecha').focus();
         return;
       }
 
-      records.push(item);
-      saveAll(records);
-      render();
-    }
+      if (kmRaw !== '' && parsePositiveNum(kmRaw) === null) {
+        showToast('El kilometraje debe ser un número válido (>= 0).', 'warn');
+        return;
+      }
 
-    function deleteRecord(id) {
-      if (!confirm('¿Eliminar este registro?')) return;
-      const records = getRecords().filter(r => r.id !== id);
-      saveAll(records);
-      render();
-    }
+      if (costoRaw !== '' && parsePositiveNum(costoRaw) === null) {
+        showToast('El costo debe ser un número válido (>= 0).', 'warn');
+        return;
+      }
 
-    function exportBackup() {
+      const item = {
+        id: generateId(),
+        type,
+        titulo,
+        fecha,
+        km: kmRaw,
+        costo: costoRaw,
+        nota
+      };
+
       const records = getRecords();
-      const payload = {
+      records.push(item);
+      saveAll(records, true);
+
+      // Si el kilometraje registrado supera el actual guardado, actualizar semáforo automáticamente
+      const kmNum = parsePositiveNum(kmRaw);
+      const currentKm = getCurrentKm();
+      if (kmNum !== null && kmNum > 0 && (currentKm === null || kmNum > currentKm)) {
+        setCurrentKm(kmNum);
+      }
+
+      document.getElementById(isMant ? 'mant-km' : 'pieza-km').value = '';
+      document.getElementById(isMant ? 'mant-costo' : 'pieza-costo').value = '';
+      document.getElementById(isMant ? 'mant-nota' : 'pieza-nota').value = '';
+      updateOilCalcHint();
+
+      render();
+      showToast(isMant ? 'Mantenimiento guardado.' : 'Cambio de pieza guardado.');
+    }
+
+    function openDeleteModal(id) {
+      const record = getRecords().find(r => String(r.id) === String(id));
+      if (!record) return;
+      pendingDeleteId = record.id;
+      const detail = [
+        record.titulo,
+        record.fecha,
+        record.km ? `${formatKm(record.km)} km` : ''
+      ].filter(Boolean).join(' · ');
+      document.getElementById('modal-delete-text').textContent =
+        `¿Seguro que deseas eliminar "${detail}"? Esta acción no se puede deshacer.`;
+      document.getElementById('modal-delete').classList.remove('hidden');
+    }
+
+    function confirmDelete() {
+      if (pendingDeleteId === null) return;
+      const next = getRecords().filter(r => String(r.id) !== String(pendingDeleteId));
+      saveAll(next, true);
+      pendingDeleteId = null;
+      closeModal('modal-delete');
+      render();
+      showToast('Registro eliminado.', 'warn');
+    }
+
+    // ------------------------------------------------------------------
+    // Respaldo JSON (Exportar / Importar)
+    // ------------------------------------------------------------------
+    function buildBackupPayload() {
+      return {
         app: 'bitacora_vehiculo',
         version: 1,
         exportedAt: new Date().toISOString(),
         intervalKm: OIL_INTERVAL_KM,
-        records
+        currentKm: getCurrentKm(),
+        records: getRecords()
       };
+    }
+
+    function exportBackup() {
+      const payload = buildBackupPayload();
+      const today = getLocalToday();
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
       a.download = `respaldo-vehiculo-${today}.json`;
+      document.body.appendChild(a);
       a.click();
-      URL.revokeObjectURL(url);
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+      const meta = getMeta();
+      meta.lastBackupAt = payload.exportedAt;
+      saveMeta(meta);
+      renderBackupStatus(payload.records);
+      showToast(`Respaldo descargado (${payload.records.length} registros).`);
     }
 
-    function importBackup(event) {
+    function prepareImportPayload(parsed) {
+      const rawList = Array.isArray(parsed) ? parsed : parsed && parsed.records;
+      if (!Array.isArray(rawList)) {
+        showToast('El archivo JSON no tiene un formato válido.', 'err');
+        return;
+      }
+
+      const incoming = rawList
+        .map((item, idx) => normalizeRecord(item, idx))
+        .filter(Boolean);
+
+      const incomingKm = !Array.isArray(parsed) && parsed.currentKm !== undefined && parsed.currentKm !== null
+        ? parsePositiveNum(parsed.currentKm)
+        : null;
+
+      const current = getRecords();
+      const currentIds = new Set(current.map(r => String(r.id)));
+      const newCount = incoming.filter(r => !currentIds.has(String(r.id))).length;
+
+      pendingImportData = { incoming, incomingKm };
+      document.getElementById('modal-import-text').textContent =
+        `Se encontraron ${incoming.length} ${incoming.length === 1 ? 'registro' : 'registros'} en el respaldo (${newCount} nuevos respecto a tus ${current.length} actuales). ¿Cómo deseas importarlos?`;
+      document.getElementById('modal-import').classList.remove('hidden');
+    }
+
+    function handleImportFile(event) {
       const file = event.target.files[0];
       if (!file) return;
 
@@ -499,33 +2021,9 @@
       reader.onload = () => {
         try {
           const parsed = JSON.parse(reader.result);
-          const incoming = Array.isArray(parsed) ? parsed : parsed.records;
-          if (!Array.isArray(incoming)) {
-            alert('El archivo de respaldo no tiene un formato válido.');
-            return;
-          }
-
-          const current = getRecords();
-          const replace = confirm(
-            `Se encontraron ${incoming.length} registros en el archivo.\n\nAceptar = Reemplazar datos actuales\nCancelar = Combinar sin duplicar`
-          );
-
-          let finalRecords;
-          if (replace) {
-            finalRecords = incoming;
-          } else {
-            const map = new Map(current.map(r => [r.id, r]));
-            incoming.forEach(r => {
-              if (r && r.id != null) map.set(r.id, r);
-            });
-            finalRecords = Array.from(map.values());
-          }
-
-          saveAll(finalRecords);
-          render();
-          alert('Respaldo importado correctamente.');
-        } catch (e) {
-          alert('No se pudo leer el archivo JSON.');
+          prepareImportPayload(parsed);
+        } catch {
+          showToast('No se pudo leer el archivo JSON.', 'err');
         } finally {
           event.target.value = '';
         }
@@ -533,67 +2031,584 @@
       reader.readAsText(file);
     }
 
-    function updateOilBanner(allRecords) {
-      const banner = document.getElementById('oil-banner');
-      const lastOil = allRecords
-        .filter(r => r.type === 'mant' && r.titulo === 'Cambio de aceite' && r.km && Number(r.km) > 0)
-        .sort((a, b) => b.fecha.localeCompare(a.fecha) || b.id - a.id)[0];
+    function applyImport(mode) {
+      if (!pendingImportData) return;
+      const { incoming, incomingKm } = pendingImportData;
+      let finalRecords;
 
-      if (!lastOil) {
-        banner.style.display = 'none';
-        return;
+      if (mode === 'replace') {
+        finalRecords = incoming;
+        if (incomingKm !== null) setCurrentKm(incomingKm);
+      } else {
+        const map = new Map(getRecords().map(r => [String(r.id), r]));
+        incoming.forEach(r => {
+          if (!map.has(String(r.id))) {
+            map.set(String(r.id), r);
+          }
+        });
+        finalRecords = Array.from(map.values());
+        const existingKm = getCurrentKm();
+        if (incomingKm !== null && (existingKm === null || incomingKm > existingKm)) {
+          setCurrentKm(incomingKm);
+        }
       }
 
-      const nextKm = Number(lastOil.km) + OIL_INTERVAL_KM;
-      document.getElementById('oil-next-km').textContent = `${formatKm(nextKm)} km`;
-      document.getElementById('oil-last-info').textContent = `Último cambio: ${formatKm(lastOil.km)} km el ${lastOil.fecha}`;
-      banner.style.display = 'block';
+      saveAll(finalRecords, true);
+      pendingImportData = null;
+      closeModal('modal-import');
+      render();
+      showToast(
+        mode === 'replace'
+          ? `Datos reemplazados (${finalRecords.length} registros).`
+          : `Respaldo combinado (${finalRecords.length} registros en total).`
+      );
     }
 
-    function render() {
-      const allRecords = getRecords();
-      updateOilBanner(allRecords);
+    function renderBackupStatus(allRecords) {
       document.getElementById('backup-count').textContent =
         `${allRecords.length} ${allRecords.length === 1 ? 'registro' : 'registros'}`;
 
+      const statusEl = document.getElementById('backup-status');
+      const meta = getMeta();
+      statusEl.classList.remove('is-warn', 'is-ok');
+
+      if (!meta.lastBackupAt) {
+        statusEl.classList.add('is-warn');
+        statusEl.innerHTML = `<span aria-hidden="true">⚠️</span><span>Aún no has exportado un respaldo JSON.</span>`;
+        return;
+      }
+
+      const backupMs = new Date(meta.lastBackupAt).getTime();
+      const modMs = meta.lastModifiedAt ? new Date(meta.lastModifiedAt).getTime() : 0;
+      const formatted = formatDateTimePe(meta.lastBackupAt);
+
+      if (modMs > backupMs + 1000) {
+        statusEl.classList.add('is-warn');
+        statusEl.innerHTML = `<span aria-hidden="true">ℹ️</span><span>Último respaldo: ${escapeHtml(formatted)} · Hay cambios recientes sin exportar.</span>`;
+      } else {
+        statusEl.classList.add('is-ok');
+        statusEl.innerHTML = `<span aria-hidden="true">✅</span><span>Último respaldo exportado: ${escapeHtml(formatted)}</span>`;
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // Integración opcional: Google Drive API v3 + Google Identity Services
+    // ------------------------------------------------------------------
+    function setDriveStatus(text, type = '') {
+      const el = document.getElementById('drive-status');
+      el.textContent = text;
+      el.className = `drive-status ${type}`;
+    }
+
+    function updateDriveButtons() {
+      const connected = Boolean(gdriveAccessToken);
+      document.getElementById('btn-drive-upload').disabled = !connected;
+      document.getElementById('btn-drive-download').disabled = !connected;
+      document.getElementById('btn-drive-connect').textContent = connected ? 'Reconectar' : 'Conectar';
+    }
+
+    function loadGoogleIdentityScript() {
+      if (window.google && window.google.accounts && window.google.accounts.oauth2) {
+        return Promise.resolve();
+      }
+      if (gisScriptPromise) return gisScriptPromise;
+
+      gisScriptPromise = new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = 'https://accounts.google.com/gsi/client';
+        script.async = true;
+        script.defer = true;
+        script.onload = resolve;
+        script.onerror = () => {
+          gisScriptPromise = null;
+          reject(new Error('No se pudo cargar Google Identity Services. Verifica tu conexión.'));
+        };
+        document.head.appendChild(script);
+      });
+      return gisScriptPromise;
+    }
+
+    async function connectGoogleDrive() {
+      const cfg = getGdriveConfig();
+      const inputId = document.getElementById('gdrive-client-id').value.trim();
+      const clientId = inputId || cfg.clientId;
+      if (!clientId) {
+        setDriveStatus('Ingresa tu CLIENT_ID de Google OAuth antes de conectar.', 'warn');
+        document.getElementById('gdrive-client-id').focus();
+        return;
+      }
+
+      saveGdriveConfig({ enabled: true, clientId });
+      setDriveStatus('Cargando inicio de sesión de Google...');
+
+      try {
+        await loadGoogleIdentityScript();
+        gdriveTokenClient = google.accounts.oauth2.initTokenClient({
+          client_id: clientId,
+          scope: GDRIVE_SCOPE,
+          callback: (tokenResponse) => {
+            if (tokenResponse && tokenResponse.access_token) {
+              gdriveAccessToken = tokenResponse.access_token;
+              updateDriveButtons();
+              setDriveStatus('Conectado a Google Drive (listo para subir o restaurar).', 'ok');
+              showToast('Conectado a Google Drive.');
+            } else {
+              setDriveStatus('No se obtuvo permiso de acceso a Google Drive.', 'err');
+            }
+          },
+          error_callback: () => {
+            setDriveStatus('Inicio de sesión cancelado o bloqueado.', 'warn');
+          }
+        });
+        gdriveTokenClient.requestAccessToken({ prompt: '' });
+      } catch (err) {
+        setDriveStatus(err.message || 'Error conectando con Google.', 'err');
+      }
+    }
+
+    async function findDriveBackupFileId() {
+      const q = encodeURIComponent(`name = '${GDRIVE_FILENAME}' and trashed = false`);
+      const url = `https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,modifiedTime)&pageSize=5`;
+      const res = await fetch(url, {
+        headers: { Authorization: `Bearer ${gdriveAccessToken}` }
+      });
+      if (!res.ok) throw new Error(`Error al buscar archivo en Drive (HTTP ${res.status}).`);
+      const data = await res.json();
+      return data.files && data.files.length > 0 ? data.files[0] : null;
+    }
+
+    async function uploadBackupToDrive() {
+      if (!gdriveAccessToken) return;
+      setDriveStatus('Subiendo respaldo-vehiculo.json a Google Drive...');
+      try {
+        const payload = buildBackupPayload();
+        const existing = await findDriveBackupFileId();
+        const boundary = '-------bitacora_vehiculo_boundary';
+        const metadata = existing
+          ? { name: GDRIVE_FILENAME, mimeType: 'application/json' }
+          : { name: GDRIVE_FILENAME, mimeType: 'application/json' };
+
+        const body =
+          `--${boundary}\r\n` +
+          `Content-Type: application/json; charset=UTF-8\r\n\r\n` +
+          `${JSON.stringify(metadata)}\r\n` +
+          `--${boundary}\r\n` +
+          `Content-Type: application/json\r\n\r\n` +
+          `${JSON.stringify(payload, null, 2)}\r\n` +
+          `--${boundary}--`;
+
+        const endpoint = existing
+          ? `https://www.googleapis.com/upload/drive/v3/files/${existing.id}?uploadType=multipart`
+          : `https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart`;
+
+        const res = await fetch(endpoint, {
+          method: existing ? 'PATCH' : 'POST',
+          headers: {
+            Authorization: `Bearer ${gdriveAccessToken}`,
+            'Content-Type': `multipart/related; boundary=${boundary}`
+          },
+          body
+        });
+
+        if (!res.ok) throw new Error(`Error al subir a Drive (HTTP ${res.status}).`);
+        const meta = getMeta();
+        meta.lastBackupAt = payload.exportedAt;
+        saveMeta(meta);
+        renderBackupStatus(payload.records);
+        setDriveStatus(`Respaldo guardado en Drive (${formatDateTimePe(payload.exportedAt)}).`, 'ok');
+        showToast('Respaldo subido a Google Drive.');
+      } catch (err) {
+        setDriveStatus(err.message || 'No se pudo subir el respaldo.', 'err');
+        showToast('Error al subir a Google Drive.', 'err');
+      }
+    }
+
+    async function downloadBackupFromDrive() {
+      if (!gdriveAccessToken) return;
+      setDriveStatus('Buscando respaldo-vehiculo.json en Google Drive...');
+      try {
+        const file = await findDriveBackupFileId();
+        if (!file) {
+          setDriveStatus(`No se encontró ${GDRIVE_FILENAME} en tu Drive.`, 'warn');
+          showToast('Aún no hay respaldo en Drive.', 'warn');
+          return;
+        }
+        const res = await fetch(`https://www.googleapis.com/drive/v3/files/${file.id}?alt=media`, {
+          headers: { Authorization: `Bearer ${gdriveAccessToken}` }
+        });
+        if (!res.ok) throw new Error(`Error al descargar desde Drive (HTTP ${res.status}).`);
+        const parsed = await res.json();
+        setDriveStatus(`Archivo encontrado (${formatDateTimePe(file.modifiedTime)}).`, 'ok');
+        prepareImportPayload(parsed);
+      } catch (err) {
+        setDriveStatus(err.message || 'No se pudo descargar el respaldo.', 'err');
+        showToast('Error al descargar desde Drive.', 'err');
+      }
+    }
+
+    function initDriveUI() {
+      const cfg = getGdriveConfig();
+      const toggle = document.getElementById('gdrive-toggle');
+      const panel = document.getElementById('gdrive-panel');
+      const clientInput = document.getElementById('gdrive-client-id');
+      const originCode = document.getElementById('current-origin-code');
+
+      originCode.textContent = window.location.origin && window.location.origin !== 'null'
+        ? window.location.origin
+        : 'http://localhost (o tu URL de GitHub Pages)';
+
+      toggle.checked = cfg.enabled;
+      panel.classList.toggle('hidden', !cfg.enabled);
+      clientInput.value = cfg.clientId;
+      if (cfg.clientId) {
+        setDriveStatus('CLIENT_ID listo. Pulsa "Conectar" para autorizar acceso a Drive.', '');
+      }
+      updateDriveButtons();
+    }
+
+    // ------------------------------------------------------------------
+    // Compartir resumen (WhatsApp / Copiar / Web Share)
+    // ------------------------------------------------------------------
+    function buildRecordShareText(record, allRecords) {
+      const header = `🚗 Mi Vehículo — Notas y Control`;
+      const typeLabel = record.type === 'mant' ? 'Mantenimiento' : 'Cambio de pieza';
+      const lines = [
+        header,
+        `${typeLabel}: ${record.titulo}`,
+        `Fecha: ${record.fecha}`
+      ];
+      if (record.km) lines.push(`Kilometraje: ${formatKm(record.km)} km`);
+      if (record.costo) lines.push(`Costo: S/ ${formatMoney(record.costo)}`);
+      if (record.type === 'mant' && record.titulo === 'Cambio de aceite' && Number(record.km) > 0) {
+        lines.push(`Próximo cambio de aceite: ${formatKm(Number(record.km) + OIL_INTERVAL_KM)} km`);
+      } else {
+        const lastOil = getLastOilRecord(allRecords);
+        if (lastOil) {
+          lines.push(`Próximo cambio de aceite: ${formatKm(Number(lastOil.km) + OIL_INTERVAL_KM)} km`);
+        }
+      }
+      if (record.nota) lines.push(`Notas: ${record.nota}`);
+      return lines.join('\n');
+    }
+
+    function buildSummaryShareText() {
+      const allRecords = getRecords().sort(sortRecordsDesc);
+      const currentKm = getCurrentKm();
+      const lastOil = getLastOilRecord(allRecords);
+      const latest = allRecords[0] || null;
+
+      if (!latest && !lastOil && currentKm === null) {
+        return '🚗 Mi Vehículo — Notas y Control\nAún no hay registros guardados.';
+      }
+
+      const lines = ['🚗 Mi Vehículo — Notas y Control'];
+      if (currentKm !== null) {
+        lines.push(`Km actual: ${formatKm(currentKm)} km`);
+      }
+      if (lastOil) {
+        const status = getOilStatus(lastOil, currentKm);
+        lines.push(`Último cambio de aceite: ${formatKm(status.lastKm)} km (${lastOil.fecha})`);
+        let nextLine = `Próximo cambio de aceite: ${formatKm(status.nextKm)} km`;
+        if (status.remaining !== null) {
+          if (status.remaining < 0) nextLine += ` (vencido por ${formatKm(Math.abs(status.remaining))} km)`;
+          else nextLine += ` (faltan ${formatKm(status.remaining)} km)`;
+        }
+        lines.push(nextLine);
+      }
+      if (latest) {
+        lines.push('');
+        const label = latest.type === 'mant' ? 'Último mantenimiento' : 'Último cambio de pieza';
+        lines.push(`${label}: ${latest.titulo} (${latest.fecha})`);
+        if (latest.km) lines.push(`Km: ${formatKm(latest.km)} km`);
+        if (latest.costo) lines.push(`Costo: S/ ${formatMoney(latest.costo)}`);
+        if (latest.nota) lines.push(`Notas: ${latest.nota}`);
+      }
+      return lines.join('\n');
+    }
+
+    function openShareModal(text) {
+      currentShareText = text;
+      document.getElementById('share-preview').textContent = text;
+      const nativeBtn = document.getElementById('btn-share-native');
+      nativeBtn.classList.toggle('hidden', typeof navigator.share !== 'function');
+      document.getElementById('modal-share').classList.remove('hidden');
+    }
+
+    async function copyShareText() {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(currentShareText);
+        } else {
+          const temp = document.createElement('textarea');
+          temp.value = currentShareText;
+          temp.style.position = 'fixed';
+          temp.style.opacity = '0';
+          document.body.appendChild(temp);
+          temp.select();
+          document.execCommand('copy');
+          temp.remove();
+        }
+        showToast('Resumen copiado al portapapeles.');
+      } catch {
+        showToast('No se pudo copiar el texto.', 'err');
+      }
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    // ------------------------------------------------------------------
+    // Renderizado principal
+    // ------------------------------------------------------------------
+    function render() {
+      const allRecords = getRecords();
+      renderOilBanner(allRecords);
+      renderBackupStatus(allRecords);
+      renderPartsSummary(allRecords);
+
       const list = document.getElementById('records-list');
-      const filtered = allRecords
+      const tabRecords = allRecords
         .filter(r => r.type === currentTab)
-        .sort((a, b) => b.fecha.localeCompare(a.fecha) || b.id - a.id);
+        .sort(sortRecordsDesc);
+
+      const q = searchQuery.trim().toLowerCase();
+      const filtered = tabRecords.filter(r => {
+        if (categoryFilter !== 'all') {
+          const bucket = currentTab === 'piezas' ? getPartBucket(r.titulo) : r.titulo;
+          if (bucket !== categoryFilter) return false;
+        }
+        if (q) {
+          const haystack = `${r.titulo} ${r.fecha} ${r.km} ${r.nota}`.toLowerCase();
+          if (!haystack.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const countBadge = document.getElementById('history-count-badge');
+      countBadge.textContent = (q || categoryFilter !== 'all')
+        ? `${filtered.length} de ${tabRecords.length}`
+        : `${tabRecords.length} ${tabRecords.length === 1 ? 'registro' : 'registros'}`;
+
+      if (tabRecords.length === 0) {
+        list.innerHTML = `<div class="empty-state">Aún no hay registros en esta sección. Agrega el primero arriba.</div>`;
+        return;
+      }
 
       if (filtered.length === 0) {
-        list.innerHTML = '<p style="text-align:center;color:#777;">Aún no hay registros en esta sección.</p>';
+        list.innerHTML = `
+          <div class="empty-state">
+            No se encontraron registros con el filtro actual.
+            <div style="margin-top:10px;">
+              <button type="button" class="btn-mini" id="btn-reset-filters">Limpiar filtros</button>
+            </div>
+          </div>
+        `;
         return;
       }
 
       list.innerHTML = filtered.map(r => {
-        const isOil = r.type === 'mant' && r.titulo === 'Cambio de aceite' && r.km && Number(r.km) > 0;
+        const isOil = r.type === 'mant' && r.titulo === 'Cambio de aceite' && Number(r.km) > 0;
         const nextOilHtml = isOil
           ? `<div class="next-oil">⚠️ Próximo cambio: ${formatKm(Number(r.km) + OIL_INTERVAL_KM)} km</div>`
           : '';
 
+        const metaParts = [];
+        if (r.km !== '' && r.km !== undefined && r.km !== null) {
+          metaParts.push(`<span>Kilometraje: <strong>${formatKm(r.km)} km</strong></span>`);
+        }
+        if (r.costo !== '' && r.costo !== undefined && r.costo !== null) {
+          metaParts.push(`<span>Costo: <strong>S/ ${formatMoney(r.costo)}</strong></span>`);
+        }
+
+        const encodedId = escapeHtml(String(r.id));
         return `
-          <div class="record">
+          <article class="record ${isOil ? 'is-oil' : ''}">
             <div class="record-header">
-              <span class="record-title">${r.titulo}</span>
-              <span class="badge">${r.fecha}</span>
+              <span class="record-title">${escapeHtml(r.titulo)}</span>
+              <span class="badge">${escapeHtml(r.fecha)}</span>
             </div>
-            <div class="meta">
-              ${r.km ? `Kilometraje: <strong>${formatKm(r.km)} km</strong>` : ''}
-              ${r.km && r.costo ? ' • ' : ''}
-              ${r.costo ? `Costo: <strong>S/ ${Number(r.costo).toFixed(2)}</strong>` : ''}
-            </div>
+            ${metaParts.length > 0 ? `<div class="meta">${metaParts.join('<span aria-hidden="true">•</span>')}</div>` : ''}
             ${nextOilHtml}
-            ${r.nota ? `<div class="note">${r.nota}</div>` : ''}
+            ${r.nota ? `<div class="note">${escapeHtml(r.nota)}</div>` : ''}
             <div class="record-footer">
-              <button class="delete-btn" onclick="deleteRecord(${r.id})">Eliminar</button>
+              <button type="button" class="text-btn share-link-btn" data-action="share" data-id="${encodedId}">Compartir</button>
+              <button type="button" class="text-btn delete-btn" data-action="delete" data-id="${encodedId}">Eliminar</button>
             </div>
-          </div>
+          </article>
         `;
       }).join('');
     }
 
-    render();
+    // ------------------------------------------------------------------
+    // Inicialización y eventos
+    // ------------------------------------------------------------------
+    function init() {
+      const today = getLocalToday();
+      document.getElementById('mant-fecha').value = today;
+      document.getElementById('pieza-fecha').value = today;
+
+      populateCategoryFilter();
+      initDriveUI();
+
+      // Pestañas
+      document.querySelectorAll('.tab').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      // Guardar formularios
+      document.getElementById('btn-save-mant').addEventListener('click', () => saveRecord('mant'));
+      document.getElementById('btn-save-piezas').addEventListener('click', () => saveRecord('piezas'));
+
+      // Vista previa dinámica del próximo cambio de aceite
+      document.getElementById('mant-tipo').addEventListener('change', updateOilCalcHint);
+      document.getElementById('mant-km').addEventListener('input', updateOilCalcHint);
+
+      // Kilometraje actual
+      document.getElementById('btn-save-km').addEventListener('click', () => {
+        const raw = document.getElementById('current-km-input').value.trim();
+        if (raw === '') {
+          setCurrentKm(null);
+          render();
+          showToast('Kilometraje actual limpiado.');
+          return;
+        }
+        const val = parsePositiveNum(raw);
+        if (val === null) {
+          showToast('Ingresa un kilometraje válido.', 'warn');
+          return;
+        }
+        setCurrentKm(val);
+        render();
+        showToast(`Km actual actualizado: ${formatKm(Math.round(val))} km.`);
+      });
+
+      document.getElementById('current-km-input').addEventListener('keydown', e => {
+        if (e.key === 'Enter') document.getElementById('btn-save-km').click();
+      });
+
+      // Buscador y filtro
+      const searchInput = document.getElementById('search-input');
+      const searchClear = document.getElementById('search-clear');
+      searchInput.addEventListener('input', () => {
+        searchQuery = searchInput.value;
+        searchClear.classList.toggle('hidden', !searchQuery);
+        render();
+      });
+      searchClear.addEventListener('click', () => {
+        searchQuery = '';
+        searchInput.value = '';
+        searchClear.classList.add('hidden');
+        searchInput.focus();
+        render();
+      });
+      document.getElementById('category-filter').addEventListener('change', e => {
+        categoryFilter = e.target.value;
+        render();
+      });
+
+      // Delegación en resumen de piezas (clic para filtrar)
+      document.getElementById('parts-grid').addEventListener('click', e => {
+        const tile = e.target.closest('[data-part-filter]');
+        if (!tile) return;
+        const cat = tile.dataset.partFilter;
+        categoryFilter = categoryFilter === cat ? 'all' : cat;
+        document.getElementById('category-filter').value = categoryFilter;
+        render();
+      });
+
+      // Delegación en historial de registros
+      document.getElementById('records-list').addEventListener('click', e => {
+        if (e.target.id === 'btn-reset-filters') {
+          searchQuery = '';
+          categoryFilter = 'all';
+          searchInput.value = '';
+          searchClear.classList.add('hidden');
+          document.getElementById('category-filter').value = 'all';
+          render();
+          return;
+        }
+        const btn = e.target.closest('[data-action]');
+        if (!btn) return;
+        const id = btn.dataset.id;
+        if (btn.dataset.action === 'delete') {
+          openDeleteModal(id);
+        } else if (btn.dataset.action === 'share') {
+          const all = getRecords();
+          const rec = all.find(r => String(r.id) === String(id));
+          if (rec) openShareModal(buildRecordShareText(rec, all));
+        }
+      });
+
+      // Respaldo JSON
+      document.getElementById('btn-export').addEventListener('click', exportBackup);
+      document.getElementById('btn-import').addEventListener('click', () => {
+        document.getElementById('import-file').click();
+      });
+      document.getElementById('import-file').addEventListener('change', handleImportFile);
+
+      // Google Drive opcional
+      document.getElementById('gdrive-toggle').addEventListener('change', e => {
+        const enabled = e.target.checked;
+        const cfg = getGdriveConfig();
+        saveGdriveConfig({ ...cfg, enabled });
+        document.getElementById('gdrive-panel').classList.toggle('hidden', !enabled);
+      });
+      document.getElementById('btn-save-client-id').addEventListener('click', () => {
+        const clientId = document.getElementById('gdrive-client-id').value.trim();
+        const cfg = getGdriveConfig();
+        saveGdriveConfig({ ...cfg, clientId });
+        setDriveStatus(
+          clientId ? 'CLIENT_ID guardado. Pulsa "Conectar".' : 'CLIENT_ID limpiado.',
+          clientId ? 'ok' : 'warn'
+        );
+        showToast(clientId ? 'CLIENT_ID guardado.' : 'CLIENT_ID eliminado.');
+      });
+      document.getElementById('btn-drive-connect').addEventListener('click', connectGoogleDrive);
+      document.getElementById('btn-drive-upload').addEventListener('click', uploadBackupToDrive);
+      document.getElementById('btn-drive-download').addEventListener('click', downloadBackupFromDrive);
+
+      // Compartir
+      document.getElementById('btn-share-summary').addEventListener('click', () => {
+        openShareModal(buildSummaryShareText());
+      });
+      document.getElementById('btn-share-whatsapp').addEventListener('click', () => {
+        const url = `https://wa.me/?text=${encodeURIComponent(currentShareText)}`;
+        window.open(url, '_blank', 'noopener,noreferrer');
+      });
+      document.getElementById('btn-share-copy').addEventListener('click', copyShareText);
+      document.getElementById('btn-share-native').addEventListener('click', async () => {
+        if (typeof navigator.share !== 'function') return;
+        try {
+          await navigator.share({ title: 'Mi Vehículo — Notas y Control', text: currentShareText });
+        } catch {
+          // Usuario canceló el diálogo de compartir
+        }
+      });
+
+      // Modales
+      document.getElementById('btn-confirm-delete').addEventListener('click', confirmDelete);
+      document.getElementById('btn-import-merge').addEventListener('click', () => applyImport('merge'));
+      document.getElementById('btn-import-replace').addEventListener('click', () => applyImport('replace'));
+
+      document.querySelectorAll('[data-close-modal]').forEach(btn => {
+        btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
+      });
+      document.querySelectorAll('.modal-backdrop').forEach(backdrop => {
+        backdrop.addEventListener('click', e => {
+          if (e.target === backdrop) backdrop.classList.add('hidden');
+        });
+      });
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') {
+          document.querySelectorAll('.modal-backdrop:not(.hidden)').forEach(m => m.classList.add('hidden'));
+        }
+      });
+
+      render();
+    }
+
+    init();
   </script>
 </body>
 </html>
