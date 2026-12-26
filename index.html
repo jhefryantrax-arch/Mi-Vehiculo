@@ -1179,6 +1179,106 @@
       margin-top: 18px;
     }
 
+    /* ---------- CUENTA ---------- */
+    .topbar-buttons {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .account-btn {
+      position: relative;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1px solid var(--border-strong);
+      background: var(--input);
+      color: var(--text);
+      font-size: 0.95rem;
+      font-weight: 750;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .account-btn.signed-in {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #06140f;
+    }
+
+    .account-btn .sync-dot {
+      position: absolute;
+      right: -2px;
+      bottom: -2px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 2px solid var(--topbar);
+      background: var(--warn);
+    }
+
+    .account-btn .sync-dot.ok { background: #5ee6be; }
+    .account-btn .sync-dot.err { background: var(--danger); }
+
+    .welcome {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      overflow-y: auto;
+    }
+
+    .welcome-inner {
+      width: 100%;
+      max-width: 360px;
+      text-align: center;
+    }
+
+    .welcome-icon { font-size: 3.2rem; line-height: 1; }
+
+    .welcome h2 {
+      margin: 14px 0 8px;
+      font-size: 1.5rem;
+      font-weight: 750;
+    }
+
+    .welcome p {
+      margin: 0 0 22px;
+      color: var(--text-soft);
+      font-size: 0.95rem;
+    }
+
+    .btn-google {
+      width: 100%;
+      min-height: 48px;
+      border: none;
+      border-radius: 10px;
+      background: #ffffff;
+      color: #1f1f1f;
+      font-size: 0.98rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-google:disabled { opacity: 0.6; cursor: wait; }
+
+    .welcome .btn-ghost {
+      width: 100%;
+      min-height: 44px;
+      margin-top: 10px;
+    }
+
+    .login-error {
+      margin-top: 12px;
+      font-size: 0.86rem;
+      color: var(--warn);
+    }
+
     .hidden { display: none !important; }
 
     /* ---------- RESPONSIVE ---------- */
@@ -1220,10 +1320,13 @@
         <span class="brand-icon" aria-hidden="true">🚗</span>
         <h1>Mi Vehículo — Notas y Control</h1>
       </div>
-      <button type="button" class="topbar-action" id="btn-share-summary" title="Compartir resumen">
-        <span aria-hidden="true">↗</span>
-        <span>Compartir</span>
-      </button>
+      <div class="topbar-buttons">
+        <button type="button" class="topbar-action" id="btn-share-summary" title="Compartir resumen">
+          <span aria-hidden="true">↗</span>
+          <span>Compartir</span>
+        </button>
+        <button type="button" class="account-btn hidden" id="btn-account" aria-label="Mi cuenta"></button>
+      </div>
     </div>
   </header>
 
@@ -1398,8 +1501,47 @@
       </div>
     </section>
 
-    <p class="footer-note">Datos guardados localmente en este dispositivo · Funciona sin conexión</p>
+    <p class="footer-note" id="footer-note">Datos guardados localmente en este dispositivo · Funciona sin conexión</p>
   </main>
+
+  <!-- BIENVENIDA / INICIO DE SESIÓN (solo si FIREBASE_CONFIG está completo) -->
+  <div id="welcome" class="welcome hidden" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
+    <div class="welcome-inner">
+      <div class="welcome-icon" aria-hidden="true">🚗</div>
+      <h2 id="welcome-title">Mi Vehículo</h2>
+      <p>Inicia sesión para guardar tus registros en tu cuenta y verlos desde cualquier celular.</p>
+      <button type="button" class="btn-google" data-google-login>Continuar con Google</button>
+      <button type="button" class="btn-ghost" id="btn-guest">Usar sin cuenta</button>
+      <div class="login-error hidden" role="alert"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: MI CUENTA -->
+  <div id="modal-account" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-account-title">
+    <div class="modal-card">
+      <h3 id="modal-account-title" class="modal-title">Mi cuenta</h3>
+      <p id="account-text" class="modal-text"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn-google" id="btn-account-login" data-google-login>Continuar con Google</button>
+        <button type="button" class="btn-accent hidden" id="btn-account-migrate"></button>
+        <button type="button" class="btn-danger" id="btn-logout">Cerrar sesión</button>
+        <button type="button" class="btn-ghost" data-close-modal="modal-account">Cerrar</button>
+      </div>
+      <div class="login-error hidden" role="alert"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: PASAR DATOS DEL CELULAR A LA CUENTA -->
+  <div id="modal-migrate" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-migrate-title">
+    <div class="modal-card">
+      <h3 id="modal-migrate-title" class="modal-title">Datos guardados en este celular</h3>
+      <p id="modal-migrate-text" class="modal-text"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn-accent" id="btn-migrate-yes">Agregar a mi cuenta</button>
+        <button type="button" class="btn-ghost" id="btn-migrate-no">Ahora no</button>
+      </div>
+    </div>
+  </div>
 
   <!-- MODAL: ELIMINAR REGISTRO -->
   <div id="modal-delete" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-delete-title">
@@ -1455,7 +1597,26 @@
     const META_KEY = 'bitacora_vehiculo_meta_v1';
     const KM_KEY = 'bitacora_vehiculo_km_v1';
     const GDRIVE_KEY = 'bitacora_vehiculo_gdrive_v1';
+    const ACCOUNT_KEY = 'bitacora_vehiculo_cuenta_v1';
+    const GUEST_KEY = 'bitacora_vehiculo_sin_cuenta_v1';
+    const OUTBOX_KEY = 'bitacora_vehiculo_pendientes_v1';
+    const MIGRATE_SKIP_KEY = 'bitacora_vehiculo_no_migrar_v1';
     const OIL_INTERVAL_KM = 1300;
+
+    // Inicio de sesión con Google y datos en la nube (Firebase).
+    // Pega aquí la configuración web de tu proyecto. Mientras apiKey esté vacío,
+    // la app funciona solo en el dispositivo, sin pantalla de inicio de sesión.
+    // Estos valores son públicos por diseño: los datos se protegen con firestore.rules.
+    const FIREBASE_CONFIG = {
+      apiKey: '',
+      authDomain: '',
+      projectId: '',
+      storageBucket: '',
+      messagingSenderId: '',
+      appId: ''
+    };
+    const FIREBASE_SDK = 'https://www.gstatic.com/firebasejs/13.5.1';
+    const CLOUD_ENABLED = Boolean(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId);
     const OIL_WARN_THRESHOLD_KM = 200;
 
     // Opcional: puedes pegar aquí tu OAuth CLIENT_ID de Google Cloud Console
@@ -1487,6 +1648,13 @@
     let pendingDeleteId = null;
     let pendingImportData = null;
     let currentShareText = '';
+
+    // Estado de la cuenta: { uid, email, name } o null si se usa sin cuenta
+    let account = null;
+    let firebase = null;
+    let firebasePromise = null;
+    let cloudSession = null;
+    let cloudStatus = 'connecting'; // connecting | ok | error
 
     // Estado de Google Drive (solo se activa si el usuario enciende el toggle)
     let gdriveAccessToken = null;
@@ -1578,10 +1746,23 @@
 
     // ------------------------------------------------------------------
     // Persistencia localStorage
+    // Cada cuenta usa sus propias claves; sin sesión se usan las originales.
     // ------------------------------------------------------------------
+    function dataKey(base) {
+      return account ? `${base}__${account.uid}` : base;
+    }
+
+    function readJson(key, fallback) {
+      try {
+        return JSON.parse(localStorage.getItem(key)) ?? fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
     function getRecords() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(dataKey(STORAGE_KEY));
         if (!raw) return [];
         const parsed = JSON.parse(raw);
         return Array.isArray(parsed) ? parsed : [];
@@ -1591,7 +1772,9 @@
     }
 
     function saveAll(records, markModified = true) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      const previous = account ? getRecords() : null;
+      localStorage.setItem(dataKey(STORAGE_KEY), JSON.stringify(records));
+      if (previous) queueRecordChanges(previous, records);
       if (markModified) {
         const meta = getMeta();
         meta.lastModifiedAt = new Date().toISOString();
@@ -1601,31 +1784,34 @@
 
     function getMeta() {
       try {
-        return JSON.parse(localStorage.getItem(META_KEY) || '{}') || {};
+        return JSON.parse(localStorage.getItem(dataKey(META_KEY)) || '{}') || {};
       } catch {
         return {};
       }
     }
 
     function saveMeta(meta) {
-      localStorage.setItem(META_KEY, JSON.stringify(meta));
+      localStorage.setItem(dataKey(META_KEY), JSON.stringify(meta));
     }
 
     function getCurrentKm() {
-      const raw = localStorage.getItem(KM_KEY);
+      const raw = localStorage.getItem(dataKey(KM_KEY));
       if (raw === null || raw === '') return null;
       const n = Number(raw);
       return Number.isFinite(n) && n >= 0 ? n : null;
     }
 
-    function setCurrentKm(val) {
+    // auto = true: el km viene de un registro y nunca debe bajar el km de la nube
+    function setCurrentKm(val, auto = false) {
       if (val === null || val === '' || val === undefined) {
-        localStorage.removeItem(KM_KEY);
+        localStorage.removeItem(dataKey(KM_KEY));
+        queueKmChange(null, false);
         return;
       }
       const n = Number(val);
       if (Number.isFinite(n) && n >= 0) {
-        localStorage.setItem(KM_KEY, String(Math.round(n)));
+        localStorage.setItem(dataKey(KM_KEY), String(Math.round(n)));
+        queueKmChange(Math.round(n), auto);
       }
     }
 
@@ -1918,7 +2104,7 @@
       const kmNum = parsePositiveNum(kmRaw);
       const currentKm = getCurrentKm();
       if (kmNum !== null && kmNum > 0 && (currentKm === null || kmNum > currentKm)) {
-        setCurrentKm(kmNum);
+        setCurrentKm(kmNum, true);
       }
 
       document.getElementById(isMant ? 'mant-km' : 'pieza-km').value = '';
@@ -2049,7 +2235,7 @@
         finalRecords = Array.from(map.values());
         const existingKm = getCurrentKm();
         if (incomingKm !== null && (existingKm === null || incomingKm > existingKm)) {
-          setCurrentKm(incomingKm);
+          setCurrentKm(incomingKm, true);
         }
       }
 
@@ -2089,6 +2275,361 @@
         statusEl.classList.add('is-ok');
         statusEl.innerHTML = `<span aria-hidden="true">✅</span><span>Último respaldo exportado: ${escapeHtml(formatted)}</span>`;
       }
+    }
+
+    // ------------------------------------------------------------------
+    // Cuenta de Google y sincronización en la nube (Firebase Auth + Firestore)
+    //
+    // localStorage sigue siendo la copia de trabajo. Cada cambio se anota en una
+    // lista de pendientes que solo se vacía cuando el servidor lo confirma, así
+    // nada se pierde si se cierra la app o no hay internet.
+    //   usuarios/{uid}                 -> { currentKm }
+    //   usuarios/{uid}/registros/{id}  -> registro
+    // ------------------------------------------------------------------
+    function getOutbox() {
+      const box = readJson(dataKey(OUTBOX_KEY), {});
+      return { records: box.records || {}, km: box.km || null };
+    }
+
+    function saveOutbox(box) {
+      localStorage.setItem(dataKey(OUTBOX_KEY), JSON.stringify(box));
+    }
+
+    function outboxSize(box = getOutbox()) {
+      return Object.keys(box.records).length + (box.km ? 1 : 0);
+    }
+
+    function queueRecordChanges(previous, next) {
+      const before = new Map(previous.map(r => [String(r.id), JSON.stringify(r)]));
+      const box = getOutbox();
+      next.forEach((r, i) => {
+        const id = String(r.id);
+        if (before.get(id) !== JSON.stringify(r)) box.records[id] = { set: normalizeRecord(r, i) };
+        before.delete(id);
+      });
+      before.forEach((_, id) => { box.records[id] = { del: true }; });
+      saveOutbox(box);
+      flushOutbox();
+    }
+
+    function queueKmChange(value, auto) {
+      if (!account) return;
+      const box = getOutbox();
+      box.km = { value, auto };
+      saveOutbox(box);
+      flushOutbox();
+    }
+
+    function cloudDocId(id) {
+      return `r_${encodeURIComponent(String(id))}`;
+    }
+
+    async function flushOutbox() {
+      renderAccount();
+      const session = cloudSession;
+      if (!session || !session.ready) return;
+      if (session.flushing) {
+        session.flushAgain = true;
+        return;
+      }
+      session.flushing = true;
+      try {
+        do {
+          session.flushAgain = false;
+          const box = getOutbox();
+          const ops = Object.entries(box.records).slice(0, 400);
+          if (!ops.length && !box.km) break;
+
+          const { db, fs } = firebase;
+          const batch = fs.writeBatch(db);
+          ops.forEach(([id, op]) => {
+            const ref = fs.doc(db, 'usuarios', session.uid, 'registros', cloudDocId(id));
+            if (op.del) batch.delete(ref);
+            else batch.set(ref, op.set);
+          });
+          if (box.km) {
+            batch.set(fs.doc(db, 'usuarios', session.uid), { currentKm: box.km.value }, { merge: true });
+          }
+          await batch.commit();
+          if (session !== cloudSession) return;
+
+          // Quitar solo lo confirmado que no haya cambiado mientras se subía
+          const latest = getOutbox();
+          ops.forEach(([id, op]) => {
+            if (JSON.stringify(latest.records[id]) === JSON.stringify(op)) delete latest.records[id];
+          });
+          if (JSON.stringify(latest.km) === JSON.stringify(box.km)) latest.km = null;
+          saveOutbox(latest);
+          cloudStatus = 'ok';
+          if (outboxSize(latest)) session.flushAgain = true;
+        } while (session.flushAgain);
+      } catch (err) {
+        if (session === cloudSession) cloudFailed(err);
+      } finally {
+        session.flushing = false;
+        renderAccount();
+      }
+    }
+
+    function cloudFailed(err) {
+      console.error('Sincronización:', err);
+      cloudStatus = 'error';
+      renderAccount();
+    }
+
+    // Aplica lo que hay en el servidor, conservando encima los cambios pendientes
+    function applyCloudData(session) {
+      if (session !== cloudSession || !session.records || !session.kmLoaded) return;
+      const box = getOutbox();
+      const merged = new Map(session.records.map(r => [String(r.id), r]));
+      Object.entries(box.records).forEach(([id, op]) => {
+        if (op.del) merged.delete(id);
+        else merged.set(id, op.set);
+      });
+      if (box.km && box.km.auto && session.km !== null && session.km >= box.km.value) {
+        box.km = null;
+        saveOutbox(box);
+      }
+      const km = box.km ? box.km.value : session.km;
+
+      localStorage.setItem(dataKey(STORAGE_KEY), JSON.stringify(Array.from(merged.values())));
+      if (km === null) localStorage.removeItem(dataKey(KM_KEY));
+      else localStorage.setItem(dataKey(KM_KEY), String(km));
+
+      cloudStatus = 'ok';
+      const firstLoad = !session.ready;
+      session.ready = true;
+      render();
+      renderAccount();
+      if (firstLoad) {
+        flushOutbox();
+        offerMigration();
+      }
+    }
+
+    function startCloudSession(uid) {
+      stopCloudSession();
+      const { db, fs } = firebase;
+      const session = { uid, records: null, km: null, kmLoaded: false, ready: false, unsubscribe: [] };
+      cloudSession = session;
+      cloudStatus = 'connecting';
+      const opts = { includeMetadataChanges: true };
+      const onError = err => { if (session === cloudSession) cloudFailed(err); };
+
+      // Las respuestas "fromCache" no vienen del servidor: podrían estar incompletas
+      session.unsubscribe.push(
+        fs.onSnapshot(fs.collection(db, 'usuarios', uid, 'registros'), opts, snap => {
+          if (snap.metadata.fromCache) return;
+          session.records = snap.docs.map((d, i) => normalizeRecord(d.data(), i)).filter(Boolean);
+          applyCloudData(session);
+        }, onError),
+        fs.onSnapshot(fs.doc(db, 'usuarios', uid), opts, snap => {
+          if (snap.metadata.fromCache) return;
+          session.km = snap.exists() ? parsePositiveNum(snap.data().currentKm) : null;
+          session.kmLoaded = true;
+          applyCloudData(session);
+        }, onError)
+      );
+    }
+
+    function stopCloudSession() {
+      if (cloudSession) cloudSession.unsubscribe.forEach(fn => fn());
+      cloudSession = null;
+    }
+
+    function loadFirebase() {
+      if (firebasePromise) return firebasePromise;
+      firebasePromise = Promise.all([
+        import(`${FIREBASE_SDK}/firebase-app.js`),
+        import(`${FIREBASE_SDK}/firebase-auth.js`),
+        import(`${FIREBASE_SDK}/firebase-firestore.js`)
+      ]).then(([appSdk, authSdk, fs]) => {
+        const app = appSdk.initializeApp(FIREBASE_CONFIG);
+        const auth = authSdk.getAuth(app);
+        auth.languageCode = 'es';
+        firebase = { auth, authSdk, fs, db: fs.getFirestore(app) };
+        authSdk.onAuthStateChanged(auth, onUserChanged);
+      }).catch(err => {
+        firebasePromise = null; // permite reintentar cuando vuelva la conexión
+        throw err;
+      });
+      return firebasePromise;
+    }
+
+    function onUserChanged(user) {
+      const previousUid = account ? account.uid : null;
+      if (user) {
+        account = { uid: user.uid, email: user.email || '', name: user.displayName || '' };
+        localStorage.setItem(ACCOUNT_KEY, JSON.stringify(account));
+        localStorage.removeItem(GUEST_KEY);
+        startCloudSession(user.uid);
+      } else {
+        stopCloudSession();
+        account = null;
+        localStorage.removeItem(ACCOUNT_KEY);
+      }
+      if (previousUid !== (account ? account.uid : null)) {
+        // No dejar abiertos cuadros con datos de la sesión anterior
+        document.querySelectorAll('.modal-backdrop').forEach(m => m.classList.add('hidden'));
+        pendingDeleteId = null;
+        pendingImportData = null;
+      }
+      render();
+      renderAccount();
+    }
+
+    function showLoginError(text) {
+      document.querySelectorAll('.login-error').forEach(el => {
+        el.textContent = text;
+        el.classList.toggle('hidden', !text);
+      });
+    }
+
+    async function signInWithGoogle() {
+      const buttons = document.querySelectorAll('[data-google-login]');
+      buttons.forEach(b => { b.disabled = true; });
+      showLoginError('');
+      try {
+        if (!firebase) await loadFirebase();
+        const provider = new firebase.authSdk.GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: 'select_account' });
+        await firebase.authSdk.signInWithPopup(firebase.auth, provider);
+        showToast('Sesión iniciada.');
+      } catch (err) {
+        const code = err && err.code;
+        const silent = ['auth/popup-closed-by-user', 'auth/cancelled-popup-request'];
+        const messages = {
+          'auth/popup-blocked': 'El navegador bloqueó la ventana de Google. Toca el botón otra vez o permite las ventanas emergentes.',
+          'auth/unauthorized-domain': `Falta autorizar ${location.hostname} en Firebase (Authentication → Configuración → Dominios autorizados).`,
+          'auth/operation-not-allowed': 'Falta activar Google como método de acceso en Firebase.'
+        };
+        if (!silent.includes(code)) {
+          console.error('Inicio de sesión:', err);
+          showLoginError(messages[code] || 'No se pudo iniciar sesión. Revisa tu conexión e inténtalo de nuevo.');
+        }
+      } finally {
+        buttons.forEach(b => { b.disabled = false; });
+      }
+    }
+
+    async function signOutAccount() {
+      try {
+        if (!firebase) await loadFirebase();
+        await firebase.authSdk.signOut(firebase.auth);
+        showToast('Sesión cerrada.');
+      } catch {
+        showToast('No se pudo cerrar sesión. Revisa tu conexión.', 'err');
+      }
+    }
+
+    // Datos creados antes de iniciar sesión (claves sin cuenta)
+    function getGuestData() {
+      const records = readJson(STORAGE_KEY, []);
+      return {
+        records: Array.isArray(records) ? records.map(normalizeRecord).filter(Boolean) : [],
+        km: parsePositiveNum(localStorage.getItem(KM_KEY))
+      };
+    }
+
+    function countLabel(n) {
+      return `${n} ${n === 1 ? 'registro' : 'registros'}`;
+    }
+
+    function offerMigration() {
+      const guest = getGuestData();
+      if (!guest.records.length || localStorage.getItem(dataKey(MIGRATE_SKIP_KEY))) return;
+      document.getElementById('modal-migrate-text').textContent =
+        `Hay ${countLabel(guest.records.length)} en este celular. ¿Quieres agregarlos a la cuenta ${account.email}?`;
+      document.getElementById('modal-migrate').classList.remove('hidden');
+    }
+
+    function migrateGuestData() {
+      closeModal('modal-migrate');
+      closeModal('modal-account');
+      if (!account || !cloudSession || !cloudSession.ready) {
+        showToast('Espera a que tu cuenta termine de cargar.', 'warn');
+        return;
+      }
+      const guest = getGuestData();
+      const map = new Map(getRecords().map(r => [String(r.id), r]));
+      guest.records.forEach(r => { if (!map.has(String(r.id))) map.set(String(r.id), r); });
+      saveAll(Array.from(map.values()), true);
+      const km = getCurrentKm();
+      if (guest.km !== null && (km === null || guest.km > km)) setCurrentKm(guest.km, true);
+
+      // Se conserva una copia de seguridad fuera de la vista
+      localStorage.setItem(`${STORAGE_KEY}_copia`, JSON.stringify(guest));
+      [STORAGE_KEY, KM_KEY, META_KEY].forEach(k => localStorage.removeItem(k));
+      render();
+      renderAccount();
+      showToast(`${countLabel(guest.records.length)} en tu cuenta.`);
+    }
+
+    function renderAccount() {
+      if (!CLOUD_ENABLED) return;
+      const pending = account ? outboxSize() : 0;
+      const synced = cloudStatus === 'ok' && !pending;
+
+      const btn = document.getElementById('btn-account');
+      btn.classList.remove('hidden');
+      btn.classList.toggle('signed-in', Boolean(account));
+      btn.textContent = account ? (account.name || account.email || '?').charAt(0).toUpperCase() : '👤';
+      if (account) {
+        const dot = document.createElement('span');
+        dot.className = `sync-dot ${synced ? 'ok' : cloudStatus === 'error' ? 'err' : ''}`;
+        btn.appendChild(dot);
+      }
+
+      let status = 'Conectando con tu cuenta…';
+      if (cloudStatus === 'error') status = 'No se pudo sincronizar. Tus cambios siguen en este celular; vuelve a abrir la app para reintentar.';
+      else if (pending) status = `${pending} ${pending === 1 ? 'cambio pendiente' : 'cambios pendientes'} de subir. Se subirán cuando haya internet.`;
+      else if (synced) status = 'Todo está guardado en tu cuenta.';
+
+      const guestCount = account ? getGuestData().records.length : 0;
+      document.getElementById('account-text').textContent = account
+        ? `${account.email}. ${status}`
+        : 'Estás usando la app sin cuenta: tus registros solo están en este celular.';
+      document.getElementById('btn-account-login').classList.toggle('hidden', Boolean(account));
+      document.getElementById('btn-logout').classList.toggle('hidden', !account);
+      const migrateBtn = document.getElementById('btn-account-migrate');
+      migrateBtn.classList.toggle('hidden', !guestCount);
+      migrateBtn.textContent = `Agregar ${countLabel(guestCount)} de este celular`;
+
+      document.getElementById('welcome').classList.toggle(
+        'hidden', Boolean(account) || Boolean(localStorage.getItem(GUEST_KEY)));
+      document.getElementById('footer-note').textContent = account
+        ? status
+        : 'Datos guardados solo en este dispositivo';
+    }
+
+    function initAccount() {
+      if (!CLOUD_ENABLED) return;
+      const saved = readJson(ACCOUNT_KEY, null);
+      if (saved && saved.uid) account = saved;
+
+      document.querySelectorAll('[data-google-login]').forEach(b => b.addEventListener('click', signInWithGoogle));
+      document.getElementById('btn-guest').addEventListener('click', () => {
+        localStorage.setItem(GUEST_KEY, '1');
+        renderAccount();
+      });
+      document.getElementById('btn-account').addEventListener('click', () => {
+        showLoginError('');
+        renderAccount();
+        document.getElementById('modal-account').classList.remove('hidden');
+      });
+      document.getElementById('btn-logout').addEventListener('click', signOutAccount);
+      document.getElementById('btn-account-migrate').addEventListener('click', migrateGuestData);
+      document.getElementById('btn-migrate-yes').addEventListener('click', migrateGuestData);
+      document.getElementById('btn-migrate-no').addEventListener('click', () => {
+        localStorage.setItem(dataKey(MIGRATE_SKIP_KEY), '1');
+        closeModal('modal-migrate');
+      });
+
+      // Cargar antes del toque: el navegador bloquea la ventana si se abre tarde
+      const connect = () => loadFirebase().catch(() => {});
+      connect();
+      window.addEventListener('online', connect);
+      renderAccount();
     }
 
     // ------------------------------------------------------------------
@@ -2450,6 +2991,7 @@
 
       populateCategoryFilter();
       initDriveUI();
+      initAccount();
 
       // Pestañas
       document.querySelectorAll('.tab').forEach(btn => {

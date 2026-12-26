@@ -42,6 +42,22 @@ En la tarjeta **Respaldo de datos**:
 
 ---
 
+## Inicio de sesión con Google (Firebase)
+
+Guarda los registros en la cuenta de cada persona, para verlos desde cualquier dispositivo. Está **desactivado** hasta completar `FIREBASE_CONFIG` en `index.html`.
+
+1. Crea un proyecto en [Firebase Console](https://console.firebase.google.com/).
+2. En **Authentication → Sign-in method**, activa **Google**.
+3. En **Authentication → Settings → Authorized domains**, agrega `jhefryantrax-arch.github.io`.
+4. En **Firestore**, crea la base de datos en **modo de producción** y pega el contenido de `firestore.rules` en la pestaña **Rules**.
+5. En la configuración del proyecto, registra una **app web** y copia su `firebaseConfig` en `FIREBASE_CONFIG`.
+
+Los valores de `firebaseConfig` son públicos por diseño; los datos se protegen con `firestore.rules`. Nunca subas al repositorio una clave de cuenta de servicio (*service account*).
+
+Google no permite iniciar sesión dentro de un WebView: el APK de Capacitor necesitaría un plugin nativo de autenticación.
+
+---
+
 ## Sincronización opcional con Google Drive (API v3 + GIS)
 
 Por defecto está **desactivada** para mantener el modo offline sin peticiones externas. Si deseas activarla:
