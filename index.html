@@ -1179,7 +1179,21 @@
       margin-top: 18px;
     }
 
+    .app-signature {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-strong);
+      text-align: center;
+      font-size: 0.8rem;
+      line-height: 1.6;
+      color: var(--text-soft);
+    }
+
+    .app-signature strong { color: var(--accent); }
+
     /* ---------- CUENTA ---------- */
+    #account-backup .backup-actions { margin: 0 0 14px; }
+
     .topbar-buttons {
       display: flex;
       align-items: center;
@@ -1448,7 +1462,7 @@
     <div id="records-list"></div>
 
     <!-- RESPALDO Y RECUPERACIÓN -->
-    <section class="backup-card" aria-label="Respaldo de datos">
+    <section class="backup-card" id="backup-card" aria-label="Respaldo de datos">
       <div class="backup-title">
         <span>Respaldo de datos</span>
         <span id="backup-count" class="badge">0 registros</span>
@@ -1456,7 +1470,7 @@
       <div class="backup-sub">Exporta un archivo JSON para guardar en tu celular o Drive, o restaura un respaldo anterior.</div>
       <div id="backup-status" class="backup-status is-warn"></div>
 
-      <div class="backup-actions">
+      <div class="backup-actions" id="backup-actions">
         <button type="button" class="btn-secondary" id="btn-export">
           <span aria-hidden="true">⬇️</span>
           <span>Exportar respaldo</span>
@@ -1502,6 +1516,11 @@
     </section>
 
     <p class="footer-note" id="footer-note">Datos guardados localmente en este dispositivo · Funciona sin conexión</p>
+    <footer class="app-signature">
+      <div>Proyecto creado por <strong>Jhefry Perez</strong></div>
+      <div>Iquitos - Perú</div>
+      <div id="app-version"></div>
+    </footer>
   </main>
 
   <!-- BIENVENIDA / INICIO DE SESIÓN (solo si FIREBASE_CONFIG está completo) -->
@@ -1521,6 +1540,7 @@
     <div class="modal-card">
       <h3 id="modal-account-title" class="modal-title">Mi cuenta</h3>
       <p id="account-text" class="modal-text"></p>
+      <div id="account-backup"></div>
       <div class="modal-actions">
         <button type="button" class="btn-google" id="btn-account-login" data-google-login>Continuar con Google</button>
         <button type="button" class="btn-accent hidden" id="btn-account-migrate"></button>
@@ -2632,6 +2652,13 @@
 
       document.getElementById('welcome').classList.toggle(
         'hidden', Boolean(account) || Boolean(localStorage.getItem(GUEST_KEY)));
+      // Con sesión iniciada, el respaldo manual pasa a "Mi cuenta"
+      const backupCard = document.getElementById('backup-card');
+      const backupActions = document.getElementById('backup-actions');
+      backupCard.classList.toggle('hidden', Boolean(account));
+      if (account) document.getElementById('account-backup').appendChild(backupActions);
+      else document.getElementById('backup-status').after(backupActions);
+
       document.getElementById('footer-note').textContent = account
         ? status
         : 'Datos guardados solo en este dispositivo';
@@ -3122,6 +3149,7 @@
       // Respaldo JSON
       document.getElementById('btn-export').addEventListener('click', exportBackup);
       document.getElementById('btn-import').addEventListener('click', () => {
+        closeModal('modal-account');
         document.getElementById('import-file').click();
       });
       document.getElementById('import-file').addEventListener('change', handleImportFile);

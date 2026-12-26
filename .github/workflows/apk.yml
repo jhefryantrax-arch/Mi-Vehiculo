@@ -26,6 +26,8 @@ jobs:
         run: |
           npm install --no-audit --no-fund
           mkdir -p www && cp index.html www/
+          sed -i 's|<div id="app-version"></div>|<div id="app-version">Versión 1.0.${{ github.run_number }}</div>|' www/index.html
+          grep -q 'Versión 1.0' www/index.html
           npx cap add android
           # Ícono y pantalla de inicio propios
           find android/app/src/main/res -name 'splash.png' -delete
@@ -38,7 +40,7 @@ jobs:
           else
             echo "::warning::Falta android-config/google-services.json: la APK no tendrá inicio de sesión."
           fi
-          sed -i -E "s/minifyEnabled true/minifyEnabled false/; s/shrinkResources true/shrinkResources false/; s/versionCode( =)? 1$/versionCode\1 ${{ github.run_number }}/" android/app/build.gradle
+          sed -i -E "s/minifyEnabled true/minifyEnabled false/; s/shrinkResources true/shrinkResources false/; s/versionCode( =)? 1$/versionCode\1 ${{ github.run_number }}/; s/versionName( =)? \"1.0\"/versionName\1 \"1.0.${{ github.run_number }}\"/" android/app/build.gradle
           npx cap sync android
           cat android/app/build.gradle
 
