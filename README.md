@@ -42,6 +42,22 @@ En la tarjeta **Respaldo de datos**:
 
 ---
 
+## Inicio de sesión con Google (Firebase)
+
+Guarda los registros en la cuenta de cada persona, para verlos desde cualquier dispositivo. Está **desactivado** hasta completar `FIREBASE_CONFIG` en `index.html`.
+
+1. Crea un proyecto en [Firebase Console](https://console.firebase.google.com/).
+2. En **Authentication → Sign-in method**, activa **Google**.
+3. En **Authentication → Settings → Authorized domains**, agrega `jhefryantrax-arch.github.io`.
+4. En **Firestore**, crea la base de datos en **modo de producción** y pega el contenido de `firestore.rules` en la pestaña **Rules**.
+5. En la configuración del proyecto, registra una **app web** y copia su `firebaseConfig` en `FIREBASE_CONFIG`.
+
+Los valores de `firebaseConfig` son públicos por diseño; los datos se protegen con `firestore.rules`. Nunca subas al repositorio una clave de cuenta de servicio (*service account*).
+
+En la APK, el acceso usa el selector de cuentas de Android (plugin `@capacitor-firebase/authentication`).
+
+---
+
 ## Sincronización opcional con Google Drive (API v3 + GIS)
 
 Por defecto está **desactivada** para mantener el modo offline sin peticiones externas. Si deseas activarla:
@@ -56,27 +72,11 @@ Por defecto está **desactivada** para mantener el modo offline sin peticiones e
 
 ---
 
-## Cómo empaquetar en APK con Capacitor
+## APK para Android
 
-Si quieres generar una app Android (`.apk`):
+GitHub compila la APK con cada cambio (`.github/workflows/apk.yml`). Las versiones de `main` se publican en **Releases**, listas para descargar en el celular.
 
-```bash
-# 1. Crear carpeta de proyecto y copiar index.html en www/
-mkdir mi-vehiculo-app && cd mi-vehiculo-app
-mkdir www
-cp /ruta/a/index.html www/index.html
+Para que funcione el inicio de sesión hacen falta:
 
-# 2. Inicializar npm y Capacitor
-npm init -y
-npm install @capacitor/core @capacitor/cli @capacitor/android
-npx cap init "Mi Vehículo" "com.mivehiculo.control" --web-dir=www
-
-# 3. Agregar plataforma Android y sincronizar
-npx cap add android
-npx cap sync android
-
-# 4. Abrir en Android Studio para compilar el APK
-npx cap open android
-```
-
-En Android Studio, usa **Build → Build Bundle(s) / APK(s) → Build APK(s)**.
+- `android-config/google-services.json`: se descarga de Firebase al registrar la app Android `com.mivehiculo.control` con la huella SHA-1 de la firma.
+- El secreto `ANDROID_KEY` (**Settings → Secrets and variables → Actions**), con la firma de la app. Guarda una copia: sin ella no se pueden publicar actualizaciones que se instalen encima.

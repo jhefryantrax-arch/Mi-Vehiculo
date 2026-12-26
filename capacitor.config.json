@@ -1,0 +1,13 @@
+{
+  "appId": "com.mivehiculo.control",
+  "appName": "Mi Vehículo",
+  "webDir": "www",
+  "backgroundColor": "#0f100f",
+  "plugins": {
+    "SystemBars": { "style": "DARK" },
+    "FirebaseAuthentication": {
+      "skipNativeAuth": true,
+      "providers": ["google.com"]
+    }
+  }
+}

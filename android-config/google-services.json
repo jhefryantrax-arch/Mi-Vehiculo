@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "446701803219",
+    "project_id": "mi-vehicul",
+    "storage_bucket": "mi-vehicul.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:446701803219:android:035e911b21fd289deae626",
+        "android_client_info": {
+          "package_name": "com.mivehiculo.control"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "446701803219-o8tuabd6lnbrl0npv9j4slc40ommhbuo.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.mivehiculo.control",
+            "certificate_hash": "d951ad46146ca0d2761c64b9bad550cbeaa80dca"
+          }
+        },
+        {
+          "client_id": "446701803219-bu7ol49ml7sncrtakshk6q50osgsrlnn.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBnRphrj2hhgng6FxEKiVa8PAxRjvvnOcQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "446701803219-bu7ol49ml7sncrtakshk6q50osgsrlnn.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
