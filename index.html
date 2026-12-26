@@ -1641,6 +1641,12 @@
       'Otros'
     ];
 
+    // Dentro de la APK (Capacitor) algunas funciones usan plugins nativos
+    const IS_APK = Boolean(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+    function native(plugin, method, options = {}) {
+      return window.Capacitor.nativePromise(plugin, method, options);
+    }
+
     // Estado de la UI
     let currentTab = 'mant';
     let searchQuery = '';
@@ -2154,24 +2160,42 @@
       };
     }
 
-    function exportBackup() {
+    async function exportBackup() {
       const payload = buildBackupPayload();
-      const today = getLocalToday();
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `respaldo-vehiculo-${today}.json`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      const fileName = `respaldo-vehiculo-${getLocalToday()}.json`;
+      const json = JSON.stringify(payload, null, 2);
+      if (IS_APK) {
+        // Una app no puede "descargar" como el navegador: se abre el menú para guardar o enviar
+        let file;
+        try {
+          file = await native('Filesystem', 'writeFile', {
+            path: fileName, data: json, directory: 'CACHE', encoding: 'utf8'
+          });
+        } catch {
+          showToast('No se pudo crear el respaldo.', 'err');
+          return;
+        }
+        try {
+          await native('Share', 'share', { title: fileName, files: [file.uri] });
+        } catch {
+          return; // Se cerró el menú sin guardar
+        }
+      } else {
+        const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
 
       const meta = getMeta();
       meta.lastBackupAt = payload.exportedAt;
       saveMeta(meta);
       renderBackupStatus(payload.records);
-      showToast(`Respaldo descargado (${payload.records.length} registros).`);
+      showToast(`Respaldo ${IS_APK ? 'creado' : 'descargado'} (${payload.records.length} registros).`);
     }
 
     function prepareImportPayload(parsed) {
@@ -2445,7 +2469,9 @@
         import(`${FIREBASE_SDK}/firebase-firestore.js`)
       ]).then(([appSdk, authSdk, fs]) => {
         const app = appSdk.initializeApp(FIREBASE_CONFIG);
-        const auth = authSdk.getAuth(app);
+        const auth = IS_APK
+          ? authSdk.initializeAuth(app, { persistence: authSdk.indexedDBLocalPersistence })
+          : authSdk.getAuth(app);
         auth.languageCode = 'es';
         firebase = { auth, authSdk, fs, db: fs.getFirestore(app) };
         authSdk.onAuthStateChanged(auth, onUserChanged);
@@ -2491,16 +2517,24 @@
       showLoginError('');
       try {
         if (!firebase) await loadFirebase();
-        const provider = new firebase.authSdk.GoogleAuthProvider();
-        provider.setCustomParameters({ prompt: 'select_account' });
-        await firebase.authSdk.signInWithPopup(firebase.auth, provider);
+        const { auth, authSdk } = firebase;
+        if (IS_APK) {
+          // Google no permite su ventana web dentro de una app: se usa el selector de cuentas de Android
+          const result = await native('FirebaseAuthentication', 'signInWithGoogle', { skipNativeAuth: true });
+          await authSdk.signInWithCredential(auth, authSdk.GoogleAuthProvider.credential(result.credential.idToken));
+        } else {
+          const provider = new authSdk.GoogleAuthProvider();
+          provider.setCustomParameters({ prompt: 'select_account' });
+          await authSdk.signInWithPopup(auth, provider);
+        }
         showToast('Sesión iniciada.');
       } catch (err) {
         const code = err && err.code;
-        const silent = ['auth/popup-closed-by-user', 'auth/cancelled-popup-request'];
+        const silent = ['auth/popup-closed-by-user', 'auth/cancelled-popup-request', 'SIGN_IN_CANCELED'];
         const messages = {
           'auth/popup-blocked': 'El navegador bloqueó la ventana de Google. Toca el botón otra vez o permite las ventanas emergentes.',
           'auth/unauthorized-domain': `Falta autorizar ${location.hostname} en Firebase (Authentication → Configuración → Dominios autorizados).`,
+          CREDENTIAL_NOT_AVAILABLE: 'No se encontró una cuenta de Google en este celular. Agrégala en los Ajustes de Android e inténtalo de nuevo.',
           'auth/operation-not-allowed': 'Falta activar Google como método de acceso en Firebase.'
         };
         if (!silent.includes(code)) {
@@ -2516,6 +2550,8 @@
       try {
         if (!firebase) await loadFirebase();
         await firebase.authSdk.signOut(firebase.auth);
+        // Para que Android vuelva a preguntar qué cuenta usar
+        if (IS_APK) await native('FirebaseAuthentication', 'signOut').catch(() => {});
         showToast('Sesión cerrada.');
       } catch {
         showToast('No se pudo cerrar sesión. Revisa tu conexión.', 'err');
@@ -2871,7 +2907,7 @@
       currentShareText = text;
       document.getElementById('share-preview').textContent = text;
       const nativeBtn = document.getElementById('btn-share-native');
-      nativeBtn.classList.toggle('hidden', typeof navigator.share !== 'function');
+      nativeBtn.classList.toggle('hidden', !IS_APK && typeof navigator.share !== 'function');
       document.getElementById('modal-share').classList.remove('hidden');
     }
 
@@ -2992,6 +3028,8 @@
       populateCategoryFilter();
       initDriveUI();
       initAccount();
+      // El acceso web de Google Drive no funciona dentro de la APK
+      if (IS_APK) document.querySelector('.drive-section').classList.add('hidden');
 
       // Pestañas
       document.querySelectorAll('.tab').forEach(btn => {
@@ -3120,6 +3158,10 @@
       });
       document.getElementById('btn-share-copy').addEventListener('click', copyShareText);
       document.getElementById('btn-share-native').addEventListener('click', async () => {
+        if (IS_APK) {
+          await native('Share', 'share', { text: currentShareText }).catch(() => {});
+          return;
+        }
         if (typeof navigator.share !== 'function') return;
         try {
           await navigator.share({ title: 'Mi Vehículo — Notas y Control', text: currentShareText });

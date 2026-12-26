@@ -54,7 +54,7 @@ Guarda los registros en la cuenta de cada persona, para verlos desde cualquier d
 
 Los valores de `firebaseConfig` son públicos por diseño; los datos se protegen con `firestore.rules`. Nunca subas al repositorio una clave de cuenta de servicio (*service account*).
 
-Google no permite iniciar sesión dentro de un WebView: el APK de Capacitor necesitaría un plugin nativo de autenticación.
+En la APK, el acceso usa el selector de cuentas de Android (plugin `@capacitor-firebase/authentication`).
 
 ---
 
@@ -72,27 +72,11 @@ Por defecto está **desactivada** para mantener el modo offline sin peticiones e
 
 ---
 
-## Cómo empaquetar en APK con Capacitor
+## APK para Android
 
-Si quieres generar una app Android (`.apk`):
+GitHub compila la APK con cada cambio (`.github/workflows/apk.yml`). Las versiones de `main` se publican en **Releases**, listas para descargar en el celular.
 
-```bash
-# 1. Crear carpeta de proyecto y copiar index.html en www/
-mkdir mi-vehiculo-app && cd mi-vehiculo-app
-mkdir www
-cp /ruta/a/index.html www/index.html
+Para que funcione el inicio de sesión hacen falta:
 
-# 2. Inicializar npm y Capacitor
-npm init -y
-npm install @capacitor/core @capacitor/cli @capacitor/android
-npx cap init "Mi Vehículo" "com.mivehiculo.control" --web-dir=www
-
-# 3. Agregar plataforma Android y sincronizar
-npx cap add android
-npx cap sync android
-
-# 4. Abrir en Android Studio para compilar el APK
-npx cap open android
-```
-
-En Android Studio, usa **Build → Build Bundle(s) / APK(s) → Build APK(s)**.
+- `android-config/google-services.json`: se descarga de Firebase al registrar la app Android `com.mivehiculo.control` con la huella SHA-1 de la firma.
+- El secreto `ANDROID_KEY` (**Settings → Secrets and variables → Actions**), con la firma de la app. Guarda una copia: sin ella no se pueden publicar actualizaciones que se instalen encima.
