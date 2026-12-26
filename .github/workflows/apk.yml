@@ -55,6 +55,9 @@ jobs:
           if [ -n "$ANDROID_KEY" ]; then
             export KS_PASS="${ANDROID_KEY%%:*}"
             printf '%s' "${ANDROID_KEY#*:}" | tr -d ' \r\n' | base64 -d > "$KS"
+          elif [ "$GITHUB_REF" = refs/heads/main ]; then
+            echo "::error::Falta el secreto ANDROID_KEY: no se publica una APK con firma temporal."
+            exit 1
           else
             echo "::warning::Falta el secreto ANDROID_KEY: se usa una firma temporal, solo de prueba."
             export KS_PASS=temporal123
@@ -64,7 +67,11 @@ jobs:
           "$BT/zipalign" -p -f 4 android/app/build/outputs/apk/release/app-release-unsigned.apk alineada.apk
           "$BT/apksigner" sign --ks "$KS" --ks-pass env:KS_PASS --ks-key-alias mivehiculo --out mi-vehiculo.apk alineada.apk
           rm -f "$KS"
-          "$BT/apksigner" verify --print-certs mi-vehiculo.apk
+          "$BT/apksigner" verify --print-certs mi-vehiculo.apk | tee certs.txt
+          if [ -n "$ANDROID_KEY" ]; then
+            HUELLA="$(grep -m1 -oE 'SHA-1 digest: [0-9a-f]{40}' certs.txt | cut -d' ' -f3)"
+            grep -q "$HUELLA" android-config/google-services.json || { echo "::error::La firma no coincide con la registrada en Firebase."; exit 1; }
+          fi
           "$BT/aapt2" dump badging mi-vehiculo.apk | head -8
 
       - uses: actions/upload-artifact@v4
