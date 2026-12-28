@@ -2883,7 +2883,7 @@
     // Compartir resumen (WhatsApp / Copiar / Web Share)
     // ------------------------------------------------------------------
     function buildRecordShareText(record, allRecords) {
-      const header = `🚗 Mi Vehículo — Notas y Control`;
+      const header = `🛺 Mi Vehículo — Notas y Control`;
       const typeLabel = record.type === 'mant' ? 'Mantenimiento' : 'Cambio de pieza';
       const lines = [
         header,
@@ -2911,10 +2911,10 @@
       const latest = allRecords[0] || null;
 
       if (!latest && !lastOil && currentKm === null) {
-        return '🚗 Mi Vehículo — Notas y Control\nAún no hay registros guardados.';
+        return '🛺 Mi Vehículo — Notas y Control\nAún no hay registros guardados.';
       }
 
-      const lines = ['🚗 Mi Vehículo — Notas y Control'];
+      const lines = ['🛺 Mi Vehículo — Notas y Control'];
       if (currentKm !== null) {
         lines.push(`Km actual: ${formatKm(currentKm)} km`);
       }
