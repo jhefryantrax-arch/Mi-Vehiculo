@@ -1201,6 +1201,95 @@
     .brand-icon.app-icon { width: 36px; height: 36px; border-radius: 9px; }
     .welcome-icon.app-icon { width: 112px; height: 112px; margin: 0 auto; border-radius: 26px; }
 
+    /* ---------- ANIMACIÓN DE ENTRADA ---------- */
+    /* El ícono se llena de líquido; una ola tapa la pantalla y al bajar muestra la app */
+    .intro { position: fixed; inset: 0; z-index: 100; overflow: hidden; }
+
+    .intro-stage {
+      position: absolute;
+      inset: 0;
+      background: var(--bg);
+      animation: intro-hide 1ms linear 2750ms forwards;
+    }
+
+    .intro-box {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 152px;
+      height: 152px;
+      margin: -76px 0 0 -76px;
+      border-radius: 36px;
+      overflow: hidden;
+      background: rgba(47, 184, 240, 0.12);
+      animation: intro-pop 300ms ease-out both;
+    }
+
+    .intro-box::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border: 2.5px solid #35bdf2;
+      border-radius: inherit;
+    }
+
+    .intro-box .app-icon {
+      position: absolute;
+      inset: 0;
+      animation: intro-icon 450ms ease-out 1250ms both;
+    }
+
+    .intro-liquid, .intro-wave { position: absolute; left: 0; right: 0; top: 0; height: 100%; }
+    .intro-liquid { --crest: 22px; animation: intro-fill 1050ms cubic-bezier(0.45, 0, 0.4, 1) 250ms both; }
+    .intro-wave { --crest: 64px; animation: intro-rise 650ms cubic-bezier(0.5, 0, 0.3, 1) 2100ms both, intro-fall 700ms cubic-bezier(0.55, 0, 0.35, 1) 2850ms forwards; }
+
+    .intro-liquid::after, .intro-wave::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(#2aa9ec, #1c5fd6 45%, #14308f);
+    }
+
+    .intro-crest {
+      position: absolute;
+      left: 0;
+      bottom: calc(100% - 1px);
+      width: 200%;
+      height: var(--crest);
+      animation: intro-drift 1300ms linear infinite;
+    }
+
+    .intro-crest.back { opacity: 0.45; height: calc(var(--crest) * 1.25); animation-duration: 1900ms; animation-direction: reverse; }
+
+    .intro-sign {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: calc(44px + env(safe-area-inset-bottom, 0px));
+      text-align: center;
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: 0.22em;
+      text-indent: 0.22em;
+      color: #6fd3f8;
+      animation: intro-sign 500ms ease-out 900ms both;
+    }
+
+    @keyframes intro-pop { from { opacity: 0; transform: scale(0.86); } }
+    @keyframes intro-fill { from { transform: translateY(104%); } to { transform: translateY(0); } }
+    @keyframes intro-icon { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes intro-sign { from { opacity: 0; transform: translateY(10px); } }
+    @keyframes intro-rise { from { transform: translateY(calc(100% + 80px)); } to { transform: translateY(0); } }
+    @keyframes intro-fall { from { transform: translateY(0); } to { transform: translateY(calc(100% + 80px)); } }
+    @keyframes intro-drift { to { transform: translateX(-50%); } }
+    @keyframes intro-hide { to { visibility: hidden; } }
+
+    /* Celulares con las animaciones desactivadas: solo ícono y firma, sin movimiento */
+    @media (prefers-reduced-motion: reduce) {
+      .intro *, .intro *::after { animation: none !important; }
+      .intro-wave { display: none; }
+    }
+
     /* ---------- CUENTA ---------- */
     #account-backup .backup-actions { margin: 0 0 14px; }
 
@@ -1337,6 +1426,39 @@
   </style>
 </head>
 <body>
+  <!-- ANIMACIÓN DE ENTRADA -->
+  <div id="intro" class="intro" aria-hidden="true">
+    <div class="intro-stage">
+      <div class="intro-box">
+        <div class="intro-liquid">
+        <svg class="intro-crest back" viewBox="0 0 1200 60" preserveAspectRatio="none"><path d="M0 30Q150-24 300 30T600 30T900 30T1200 30V60H0Z" fill="#7fdcff"/></svg>
+        <svg class="intro-crest" viewBox="0 0 1200 60" preserveAspectRatio="none"><path d="M0 30Q150-24 300 30T600 30T900 30T1200 30V60H0Z" fill="#2aa9ec"/></svg>
+        </div>
+        <div class="app-icon"></div>
+      </div>
+      <div class="intro-sign">jp-antrax</div>
+    </div>
+    <div class="intro-wave">
+        <svg class="intro-crest back" viewBox="0 0 1200 60" preserveAspectRatio="none"><path d="M0 30Q150-24 300 30T600 30T900 30T1200 30V60H0Z" fill="#7fdcff"/></svg>
+        <svg class="intro-crest" viewBox="0 0 1200 60" preserveAspectRatio="none"><path d="M0 30Q150-24 300 30T600 30T900 30T1200 30V60H0Z" fill="#2aa9ec"/></svg>
+    </div>
+  </div>
+  <script>
+    // En la APK sale cada vez que se abre; en la web, una vez por pestaña. Un toque la salta.
+    (function () {
+      const intro = document.getElementById('intro');
+      const isApk = Boolean(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+      let seen = false;
+      try {
+        seen = !isApk && sessionStorage.getItem('intro_vista') === '1';
+        sessionStorage.setItem('intro_vista', '1');
+      } catch { /* sin almacenamiento: se muestra */ }
+      if (seen) { intro.remove(); return; }
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      setTimeout(() => intro.remove(), reduced ? 1200 : 3600);
+      intro.addEventListener('click', () => intro.remove());
+    })();
+  </script>
 
   <header class="topbar">
     <div class="topbar-inner">

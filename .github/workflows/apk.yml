@@ -32,6 +32,11 @@ jobs:
           # Ícono y pantalla de inicio propios
           find android/app/src/main/res -name 'splash.png' -delete
           cp -r android-config/res/. android/app/src/main/res/
+          # Android 12+ muestra su propio ícono al abrir: se deja vacío para que empiece directo la animación
+          ST=android/app/src/main/res/values/styles.xml
+          sed -i -E '/<style name="AppTheme.NoActionBarLaunch"/a\        <item name="windowSplashScreenAnimatedIcon">@drawable/mv_vacio</item>\n        <item name="windowSplashScreenBackground">#0f100f</item>' "$ST"
+          cat "$ST"
+          grep -q mv_vacio "$ST"
           # Acceso con Google
           sed -i 's/^ext {/ext {\n    rgcfaIncludeGoogle = true/' android/variables.gradle
           grep -q rgcfaIncludeGoogle android/variables.gradle
