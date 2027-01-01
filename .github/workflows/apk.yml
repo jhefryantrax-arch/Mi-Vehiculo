@@ -37,6 +37,10 @@ jobs:
           sed -i -E '/<style name="AppTheme.NoActionBarLaunch"/a\        <item name="windowSplashScreenAnimatedIcon">@drawable/mv_vacio</item>\n        <item name="windowSplashScreenBackground">#0f100f</item>' "$ST"
           cat "$ST"
           grep -q mv_vacio "$ST"
+          # Recordatorios a la hora exacta
+          MF=android/app/src/main/AndroidManifest.xml
+          sed -i 's#</manifest>#    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />\n    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />\n</manifest>#' "$MF"
+          grep -q USE_EXACT_ALARM "$MF"
           # Acceso con Google
           sed -i 's/^ext {/ext {\n    rgcfaIncludeGoogle = true/' android/variables.gradle
           grep -q rgcfaIncludeGoogle android/variables.gradle

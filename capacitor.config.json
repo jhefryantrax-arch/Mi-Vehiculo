@@ -4,10 +4,18 @@
   "webDir": "www",
   "backgroundColor": "#0f100f",
   "plugins": {
-    "SystemBars": { "style": "DARK" },
+    "SystemBars": {
+      "style": "DARK"
+    },
     "FirebaseAuthentication": {
       "skipNativeAuth": true,
-      "providers": ["google.com"]
+      "providers": [
+        "google.com"
+      ]
+    },
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_mv",
+      "iconColor": "#2AA9EC"
     }
   }
 }

@@ -1201,6 +1201,45 @@
     .brand-icon.app-icon { width: 36px; height: 36px; border-radius: 9px; }
     .welcome-icon.app-icon { width: 112px; height: 112px; margin: 0 auto; border-radius: 26px; }
 
+    /* ---------- ACEITE POR DÍAS ---------- */
+    .est-link {
+      margin-top: 10px;
+      padding: 8px 0;
+      border: none;
+      background: none;
+      color: var(--text-soft);
+      font-size: 0.82rem;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    .est-box {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .est-question { font-size: 0.92rem; font-weight: 700; margin-bottom: 8px; }
+    .est-answers { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    .est-answers button, .est-day {
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--input);
+      color: var(--text);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .est-answers button { min-height: 44px; font-size: 0.9rem; }
+    .est-answers button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #06140f; }
+    .est-note { margin: 12px 0 6px; font-size: 0.78rem; color: var(--text-soft); }
+    .est-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+    .est-day { min-height: 48px; padding: 2px; font-size: 0.86rem; line-height: 1.25; opacity: 0.65; }
+    .est-day small { display: block; font-size: 0.68rem; font-weight: 500; }
+    .est-day[aria-pressed="true"] { opacity: 1; background: var(--accent-soft); border-color: var(--accent); }
+    .est-actions { display: flex; gap: 18px; flex-wrap: wrap; }
+
     /* ---------- ANIMACIÓN DE ENTRADA ---------- */
     /* El ícono se llena de líquido; una ola tapa la pantalla y al bajar muestra la app */
     .intro { position: fixed; inset: 0; z-index: 100; overflow: hidden; }
@@ -1480,13 +1519,15 @@
     <!-- BANNER DE PRÓXIMO CAMBIO DE ACEITE + SEMÁFORO Y KM ACTUAL -->
     <section id="oil-banner" class="oil-banner state-empty" aria-live="polite">
       <div id="oil-banner-content"></div>
-      <div class="odometer-bar">
+      <div class="odometer-bar" id="odometer-bar">
         <label for="current-km-input" class="odometer-label" style="margin:0;">Km actual:</label>
         <div class="odometer-controls">
           <input type="number" id="current-km-input" min="0" inputmode="numeric" placeholder="Ej. 16200">
           <button type="button" class="btn-mini" id="btn-save-km">Actualizar</button>
         </div>
       </div>
+      <button type="button" class="est-link" id="btn-est-open">Mi kilometraje no funciona</button>
+      <div id="est-box" class="est-box hidden"></div>
     </section>
 
     <!-- PESTAÑAS -->
@@ -1667,6 +1708,36 @@
     </div>
   </div>
 
+  <!-- MODAL: ACEITE POR DÍAS -->
+  <div id="modal-est" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-est-title">
+    <div class="modal-card">
+      <h3 id="modal-est-title" class="modal-title">Calcular el aceite por días</h3>
+      <p class="modal-text">Úsalo cuando el kilometraje de tu motokar no funcione. De lunes a sábado se suman los km de cada día que trabajas; los domingos solo si marcas que saliste.</p>
+      <label for="est-desde">¿Desde qué día no funciona?</label>
+      <input type="date" id="est-desde">
+      <label for="est-diario">Km que haces por día</label>
+      <input type="number" id="est-diario" min="1" max="1000" inputmode="numeric">
+      <div class="modal-actions" style="margin-top:14px;">
+        <button type="button" class="btn-accent" id="btn-est-save">Activar</button>
+        <button type="button" class="btn-ghost" data-close-modal="modal-est">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: EL KILOMETRAJE VOLVIÓ A FUNCIONAR -->
+  <div id="modal-est-off" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-est-off-title">
+    <div class="modal-card">
+      <h3 id="modal-est-off-title" class="modal-title">¿Ya funciona tu kilometraje?</h3>
+      <p class="modal-text">Escribe el número que marca ahora. Lo que ya recorriste desde el último cambio de aceite se sigue contando.</p>
+      <label for="est-km-nuevo">Km que marca ahora</label>
+      <input type="number" id="est-km-nuevo" min="0" inputmode="numeric" placeholder="Ej. 16200">
+      <div class="modal-actions" style="margin-top:14px;">
+        <button type="button" class="btn-accent" id="btn-est-off">Volver al modo normal</button>
+        <button type="button" class="btn-ghost" data-close-modal="modal-est-off">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL: MI CUENTA -->
   <div id="modal-account" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-account-title">
     <div class="modal-card">
@@ -1753,6 +1824,7 @@
     const GUEST_KEY = 'bitacora_vehiculo_sin_cuenta_v1';
     const OUTBOX_KEY = 'bitacora_vehiculo_pendientes_v1';
     const MIGRATE_SKIP_KEY = 'bitacora_vehiculo_no_migrar_v1';
+    const EST_KEY = 'bitacora_vehiculo_aceite_dias_v1';
     const OIL_INTERVAL_KM = 1300;
 
     // Inicio de sesión con Google y datos en la nube (Firebase).
@@ -1769,6 +1841,7 @@
     const FIREBASE_SDK = 'https://www.gstatic.com/firebasejs/13.5.1';
     const CLOUD_ENABLED = Boolean(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId);
     const OIL_WARN_THRESHOLD_KM = 200;
+    const EST_DAILY_KM = 80;
 
     // Opcional: puedes pegar aquí tu OAuth CLIENT_ID de Google Cloud Console
     // o ingresarlo directamente desde la UI en el toggle de Google Drive.
@@ -1972,6 +2045,25 @@
       }
     }
 
+    // Cálculo por días: { on, daily, since, base: { oilId, driven }, marks: { fecha: bool }, anchor: { oilId, km } }
+    function getEst() {
+      const e = readJson(dataKey(EST_KEY), null);
+      return e && typeof e === 'object' ? { marks: {}, ...e, daily: Number(e.daily) > 0 ? Number(e.daily) : EST_DAILY_KM } : { on: false, daily: EST_DAILY_KM, marks: {} };
+    }
+
+    function saveEst(est) {
+      const limit = addDays(peruToday(), -200);
+      est.marks = Object.fromEntries(Object.entries(est.marks || {}).filter(([d]) => d >= limit));
+      const value = JSON.stringify(est);
+      localStorage.setItem(dataKey(EST_KEY), value);
+      if (account) {
+        const box = getOutbox();
+        box.est = { value };
+        saveOutbox(box);
+        flushOutbox();
+      }
+    }
+
     function getGdriveConfig() {
       try {
         const saved = JSON.parse(localStorage.getItem(GDRIVE_KEY) || '{}') || {};
@@ -2007,10 +2099,311 @@
     // ------------------------------------------------------------------
     // Lógica de aceite y semáforo
     // ------------------------------------------------------------------
+    function isOilRecord(r) {
+      return r.type === 'mant' && r.titulo === 'Cambio de aceite';
+    }
+
+    // Si hubo días sin kilometraje, el ancla dice en qué km "equivale" ese cambio de aceite
     function getLastOilRecord(allRecords) {
-      return allRecords
-        .filter(r => r.type === 'mant' && r.titulo === 'Cambio de aceite' && Number(r.km) > 0)
+      const { anchor } = getEst();
+      const isAnchor = r => Boolean(anchor) && String(r.id) === String(anchor.oilId);
+      const last = allRecords
+        .filter(r => isOilRecord(r) && (Number(r.km) > 0 || isAnchor(r)))
         .sort(sortRecordsDesc)[0] || null;
+      return last && isAnchor(last) ? { ...last, km: anchor.km, estimado: true } : last;
+    }
+
+    // Fechas 'AAAA-MM-DD' en hora de Perú (UTC-5 todo el año)
+    function peruToday() {
+      return new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10);
+    }
+
+    function addDays(day, n) {
+      return new Date(Date.parse(`${day}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
+    }
+
+    function peruTime(day, hour) {
+      return new Date(Date.parse(`${day}T00:00:00Z`) + (hour + 5) * 3600e3);
+    }
+
+    function formatDay(day, options) {
+      return new Date(`${day}T00:00:00Z`).toLocaleDateString('es-PE', { timeZone: 'UTC', ...options });
+    }
+
+    // Lunes a sábado se trabaja salvo que se marque descanso; domingo solo si se marca
+    function isWorkDay(est, day) {
+      if (typeof est.marks[day] === 'boolean') return est.marks[day];
+      return new Date(`${day}T00:00:00Z`).getUTCDay() !== 0;
+    }
+
+    // Hoy solo suma cuando se marca "Sí salí"; si no se responde, suma al terminar el día
+    function getEstStatus(allRecords) {
+      const est = getEst();
+      if (!est.on) return null;
+      const today = peruToday();
+      const oil = allRecords.filter(isOilRecord).sort(sortRecordsDesc)[0] || null;
+      if (!oil) return { est, today, oil: null };
+
+      const hasBase = est.base && String(est.base.oilId) === String(oil.id);
+      const from = hasBase ? est.since : addDays(oil.fecha, 1);
+      let driven = hasBase ? est.base.driven : 0;
+      for (let d = from, i = 0; d < today && i < 1000; d = addDays(d, 1), i++) {
+        if (isWorkDay(est, d)) driven += est.daily;
+      }
+      const todayDone = est.marks[today] === true && from <= today;
+      if (todayDone) driven += est.daily;
+
+      // Toca el primer día de trabajo en el que se pasaría del límite
+      let km = driven;
+      let due = null;
+      const ahead = [];
+      for (let d = todayDone ? addDays(today, 1) : today, i = 0; i < 1000 && !due; d = addDays(d, 1), i++) {
+        if (!isWorkDay(est, d)) continue;
+        ahead.push({ day: d, left: OIL_INTERVAL_KM - km });
+        if (km + est.daily > OIL_INTERVAL_KM) due = d;
+        km += est.daily;
+      }
+      const remaining = OIL_INTERVAL_KM - driven;
+      const level = remaining < 0 ? 'danger' : (remaining <= OIL_WARN_THRESHOLD_KM || due === today) ? 'warn' : 'ok';
+      return {
+        est, today, oil, from, driven, remaining, due, level,
+        soon: ahead.length >= 3 ? ahead[ahead.length - 3] : null,
+        pct: Math.min(100, Math.round((driven / OIL_INTERVAL_KM) * 100))
+      };
+    }
+
+    function renderEstBanner(st) {
+      const banner = document.getElementById('oil-banner');
+      const content = document.getElementById('oil-banner-content');
+      const box = document.getElementById('est-box');
+      const { est, today } = st;
+      const actions = `
+        <div class="est-actions">
+          <button type="button" class="est-link" data-est="edit">Ajustar</button>
+          <button type="button" class="est-link" data-est="off">Mi kilometraje ya funciona</button>
+        </div>`;
+
+      if (!st.oil) {
+        banner.classList.add('state-empty');
+        content.innerHTML = `
+          <div class="oil-banner-title">Control de aceite por días (${formatKm(est.daily)} km por día)</div>
+          <div class="oil-banner-sub">
+            <span aria-hidden="true">💧</span>
+            <span>Registra tu último <strong>Cambio de aceite</strong> con su fecha para empezar la cuenta. El kilometraje puede quedar vacío.</span>
+          </div>`;
+        box.innerHTML = actions;
+        return;
+      }
+
+      banner.classList.add(`state-${st.level}`);
+      const label = st.level === 'danger'
+        ? `¡Vencido! Pasado por unos ${formatKm(-st.remaining)} km`
+        : st.due === today ? '¡Toca hoy!'
+        : st.level === 'warn' ? `¡Pronto! Faltan unos ${formatKm(st.remaining)} km`
+        : `Faltan unos ${formatKm(st.remaining)} km`;
+      const color = { ok: 'var(--accent)', warn: 'var(--warn)', danger: 'var(--danger)' }[st.level];
+      const when = st.level === 'danger' || st.due === today
+        ? 'Cámbialo hoy'
+        : formatDay(st.due, { weekday: 'short', day: 'numeric', month: 'short' });
+      content.innerHTML = `
+        <div class="oil-banner-top">
+          <div>
+            <div class="oil-banner-title">Próximo cambio de aceite (estimado)</div>
+            <div class="oil-banner-value" style="white-space:nowrap;">${escapeHtml(when)}</div>
+          </div>
+          <span class="traffic-pill ${st.level}">
+            <span class="traffic-dot" aria-hidden="true"></span>
+            <span>${escapeHtml(label)}</span>
+          </span>
+        </div>
+        <div class="oil-banner-sub">
+          <span aria-hidden="true">💧</span>
+          <span>Último cambio: <strong>${escapeHtml(st.oil.fecha)}</strong> · ${formatKm(est.daily)} km por día de trabajo</span>
+        </div>
+        <div class="oil-progress-wrap">
+          <div class="oil-progress-track">
+            <div class="oil-progress-fill" style="width:${st.pct}%;background:${color};"></div>
+          </div>
+          <div class="oil-progress-meta">
+            <span>Unos ${formatKm(st.driven)} km recorridos</span>
+            <span>${st.pct}% del ciclo (${formatKm(OIL_INTERVAL_KM)} km)</span>
+          </div>
+        </div>`;
+
+      const mark = est.marks[today];
+      const first = st.from > addDays(today, -14) ? st.from : addDays(today, -14);
+      const days = [];
+      for (let d = first; d < today; d = addDays(d, 1)) days.push(d);
+      box.innerHTML = `
+        <div class="est-question">¿Saliste a manejar hoy?</div>
+        <div class="est-answers">
+          <button type="button" data-est="si" aria-pressed="${mark === true}">Sí salí</button>
+          <button type="button" data-est="no" aria-pressed="${mark === false}">No salí</button>
+        </div>
+        ${days.length ? `
+          <div class="est-note">Días anteriores: toca uno para corregirlo. En verde, los que trabajaste.</div>
+          <div class="est-days">${days.map(d => `
+            <button type="button" class="est-day" data-est-day="${d}" aria-pressed="${isWorkDay(est, d)}"><small>${escapeHtml(formatDay(d, { weekday: 'short' }))}</small>${Number(d.slice(8))}</button>`).join('')}
+          </div>` : ''}
+        ${IS_APK && estNotifBlocked ? '<div class="est-note">⚠️ Las notificaciones están bloqueadas. Actívalas en Ajustes → Aplicaciones → Mi Vehículo.</div>' : ''}
+        ${actions}`;
+    }
+
+    function markDay(day, worked) {
+      const est = getEst();
+      if (!est.on) return;
+      est.marks[day] = worked;
+      saveEst(est);
+      render();
+    }
+
+    function openEstModal() {
+      const est = getEst();
+      const today = peruToday();
+      document.getElementById('est-desde').max = today;
+      document.getElementById('est-desde').value = est.on ? est.since : today;
+      document.getElementById('est-diario').value = String(est.daily);
+      document.getElementById('btn-est-save').textContent = est.on ? 'Guardar' : 'Activar';
+      document.getElementById('modal-est').classList.remove('hidden');
+    }
+
+    async function saveEstModal() {
+      const since = document.getElementById('est-desde').value;
+      const daily = Math.round(Number(document.getElementById('est-diario').value));
+      if (!since || since > peruToday()) return showToast('Elige una fecha válida.', 'warn');
+      if (!(daily >= 1 && daily <= 1000)) return showToast('Escribe cuántos km haces por día.', 'warn');
+      const est = getEst();
+      if (!est.on) {
+        // Lo recorrido con el kilometraje aún bueno se conserva como punto de partida
+        const oils = getRecords().filter(isOilRecord).sort(sortRecordsDesc);
+        const last = getLastOilRecord(getRecords());
+        const km = getCurrentKm();
+        est.base = last && km !== null && String(oils[0].id) === String(last.id) && last.fecha <= since
+          ? { oilId: last.id, driven: Math.max(0, km - Number(last.km)) }
+          : null;
+        est.marks = {};
+      }
+      const wasOn = est.on;
+      Object.assign(est, { on: true, since, daily });
+      saveEst(est);
+      closeModal('modal-est');
+      render();
+      showToast(wasOn ? 'Cambios guardados.' : 'Cálculo por días activado.');
+      if (IS_APK && !wasOn) {
+        await native('LocalNotifications', 'requestPermissions').catch(() => {});
+        syncEstNotifications();
+      }
+    }
+
+    function turnEstOff() {
+      const km = parsePositiveNum(document.getElementById('est-km-nuevo').value.trim());
+      if (km === null) return showToast('Escribe el km que marca ahora.', 'warn');
+      const st = getEstStatus(getRecords());
+      const est = getEst();
+      est.on = false;
+      est.base = null;
+      est.marks = {};
+      est.anchor = st && st.oil ? { oilId: st.oil.id, km: Math.round(km) - st.driven } : null;
+      saveEst(est);
+      setCurrentKm(km);
+      closeModal('modal-est-off');
+      render();
+      showToast('Volviste al modo normal.');
+    }
+
+    // ---- Notificaciones (solo APK): se reprograman con cada cambio ----
+    let estNotifBlocked = false;
+    let estNotifKey = '';
+    let estNotifQueue = Promise.resolve();
+
+    function buildEstNotifications(st) {
+      const list = [];
+      const now = Date.now();
+      const add = (id, day, hour, title, body, more = {}) => {
+        const at = peruTime(day, hour);
+        if (at.getTime() <= now) return;
+        list.push({ id, title, body, channelId: 'aceite', schedule: { at: at.toISOString(), allowWhileIdle: true }, ...more });
+      };
+      if (!st || !st.oil) return list;
+      for (let i = 0; i < 30; i++) {
+        const day = addDays(st.today, i);
+        if (typeof st.est.marks[day] === 'boolean') continue;
+        add(2100 + i, day, 21, '🛺 ¿Saliste a manejar hoy?', 'Responde para calcular bien tu cambio de aceite.',
+          { actionTypeId: 'SALIDA', extra: { fecha: day } });
+      }
+      if (st.soon && st.soon.day !== st.due && st.remaining >= 0) {
+        add(700, st.soon.day, 7, '🛺 Se acerca tu cambio de aceite', `Te quedan unos ${formatKm(st.soon.left)} km.`);
+      }
+      for (let i = 0; i < 14; i++) {
+        const late = i > 0 || st.remaining < 0;
+        add(701 + i, addDays(st.due, i), 7,
+          late ? '🛢️ Cambio de aceite pendiente' : '🛢️ Hoy te toca cambiar el aceite',
+          late ? 'Ya pasaste los 1300 km estimados. Registra el cambio en la app cuando lo hagas.' : 'Cuando lo hagas, regístralo en la app y la cuenta empieza de nuevo.');
+      }
+      return list;
+    }
+
+    function syncEstNotifications() {
+      if (!IS_APK) return;
+      const list = buildEstNotifications(getEstStatus(getRecords()));
+      estNotifQueue = estNotifQueue.then(async () => {
+        const wanted = list.length > 0;
+        const perm = wanted ? (await native('LocalNotifications', 'checkPermissions')).display : 'granted';
+        const blocked = perm !== 'granted';
+        if (blocked !== estNotifBlocked) {
+          estNotifBlocked = blocked;
+          renderOilBanner(getRecords());
+        }
+        const key = JSON.stringify([perm, list]);
+        if (key === estNotifKey) return;
+        const { notifications } = await native('LocalNotifications', 'getPending');
+        if (notifications.length) {
+          await native('LocalNotifications', 'cancel', { notifications: notifications.map(n => ({ id: n.id })) });
+        }
+        if (wanted && !blocked) {
+          await native('LocalNotifications', 'createChannel', { id: 'aceite', name: 'Cambio de aceite', importance: 4 });
+          await native('LocalNotifications', 'schedule', { notifications: list });
+        }
+        estNotifKey = key;
+      }).catch(err => console.error('Notificaciones:', err));
+    }
+
+    function initEst() {
+      document.getElementById('btn-est-open').addEventListener('click', openEstModal);
+      document.getElementById('btn-est-save').addEventListener('click', saveEstModal);
+      document.getElementById('btn-est-off').addEventListener('click', turnEstOff);
+      document.getElementById('est-box').addEventListener('click', e => {
+        const day = e.target.closest('[data-est-day]');
+        if (day) return markDay(day.dataset.estDay, !isWorkDay(getEst(), day.dataset.estDay));
+        const btn = e.target.closest('[data-est]');
+        if (!btn) return;
+        const action = btn.dataset.est;
+        if (action === 'edit') openEstModal();
+        else if (action === 'off') {
+          document.getElementById('est-km-nuevo').value = '';
+          document.getElementById('modal-est-off').classList.remove('hidden');
+        } else {
+          markDay(peruToday(), action === 'si');
+          showToast(action === 'si' ? 'Anotado: hoy saliste.' : 'Anotado: hoy no suma km.');
+        }
+      });
+      // Al volver a la app puede haber cambiado el día
+      document.addEventListener('visibilitychange', () => { if (!document.hidden && getEst().on) render(); });
+
+      if (!IS_APK) return;
+      native('LocalNotifications', 'registerActionTypes', {
+        types: [{ id: 'SALIDA', actions: [{ id: 'si', title: 'Sí salí' }, { id: 'no', title: 'No salí' }] }]
+      }).catch(() => {});
+      try {
+        window.Capacitor.nativeCallback('LocalNotifications', 'addListener', { eventName: 'localNotificationActionPerformed' }, ev => {
+          const day = ev && ev.notification && ev.notification.extra && ev.notification.extra.fecha;
+          if (!day || !['si', 'no'].includes(ev.actionId)) return;
+          markDay(day, ev.actionId === 'si');
+          showToast(ev.actionId === 'si' ? 'Anotado: saliste.' : 'Anotado: ese día no suma km.');
+        });
+      } catch (err) {
+        console.error('Notificaciones:', err);
+      }
     }
 
     function getOilStatus(lastOil, currentKm) {
@@ -2055,6 +2448,15 @@
       const status = getOilStatus(lastOil, currentKm);
 
       banner.classList.remove('state-empty', 'state-ok', 'state-warn', 'state-danger');
+
+      const estStatus = getEstStatus(allRecords);
+      document.getElementById('odometer-bar').classList.toggle('hidden', Boolean(estStatus));
+      document.getElementById('btn-est-open').classList.toggle('hidden', Boolean(estStatus));
+      document.getElementById('est-box').classList.toggle('hidden', !estStatus);
+      if (estStatus) {
+        renderEstBanner(estStatus);
+        return;
+      }
 
       if (!status) {
         banner.classList.add('state-empty');
@@ -2126,7 +2528,7 @@
         </div>
         <div class="oil-banner-sub">
           <span aria-hidden="true">💧</span>
-          <span>Último cambio: <strong>${formatKm(status.lastKm)} km</strong> el ${escapeHtml(status.lastOil.fecha)}</span>
+          <span>Último cambio: ${status.lastOil.estimado ? '' : `<strong>${formatKm(status.lastKm)} km</strong> el `}${escapeHtml(status.lastOil.fecha)}</span>
         </div>
         ${progressHtml}
       `;
@@ -2307,6 +2709,7 @@
         exportedAt: new Date().toISOString(),
         intervalKm: OIL_INTERVAL_KM,
         currentKm: getCurrentKm(),
+        aceitePorDias: readJson(dataKey(EST_KEY), null),
         records: getRecords()
       };
     }
@@ -2368,7 +2771,8 @@
       const currentIds = new Set(current.map(r => String(r.id)));
       const newCount = incoming.filter(r => !currentIds.has(String(r.id))).length;
 
-      pendingImportData = { incoming, incomingKm };
+      const incomingEst = !Array.isArray(parsed) && parsed.aceitePorDias && typeof parsed.aceitePorDias === 'object' ? parsed.aceitePorDias : null;
+      pendingImportData = { incoming, incomingKm, incomingEst };
       document.getElementById('modal-import-text').textContent =
         `Se encontraron ${incoming.length} ${incoming.length === 1 ? 'registro' : 'registros'} en el respaldo (${newCount} nuevos respecto a tus ${current.length} actuales). ¿Cómo deseas importarlos?`;
       document.getElementById('modal-import').classList.remove('hidden');
@@ -2394,12 +2798,13 @@
 
     function applyImport(mode) {
       if (!pendingImportData) return;
-      const { incoming, incomingKm } = pendingImportData;
+      const { incoming, incomingKm, incomingEst } = pendingImportData;
       let finalRecords;
 
       if (mode === 'replace') {
         finalRecords = incoming;
         if (incomingKm !== null) setCurrentKm(incomingKm);
+        if (incomingEst) saveEst(incomingEst);
       } else {
         const map = new Map(getRecords().map(r => [String(r.id), r]));
         incoming.forEach(r => {
@@ -2458,12 +2863,12 @@
     // localStorage sigue siendo la copia de trabajo. Cada cambio se anota en una
     // lista de pendientes que solo se vacía cuando el servidor lo confirma, así
     // nada se pierde si se cierra la app o no hay internet.
-    //   usuarios/{uid}                 -> { currentKm }
+    //   usuarios/{uid}                 -> { currentKm, aceitePorDias }
     //   usuarios/{uid}/registros/{id}  -> registro
     // ------------------------------------------------------------------
     function getOutbox() {
       const box = readJson(dataKey(OUTBOX_KEY), {});
-      return { records: box.records || {}, km: box.km || null };
+      return { records: box.records || {}, km: box.km || null, est: box.est || null };
     }
 
     function saveOutbox(box) {
@@ -2471,7 +2876,7 @@
     }
 
     function outboxSize(box = getOutbox()) {
-      return Object.keys(box.records).length + (box.km ? 1 : 0);
+      return Object.keys(box.records).length + (box.km ? 1 : 0) + (box.est ? 1 : 0);
     }
 
     function queueRecordChanges(previous, next) {
@@ -2513,7 +2918,7 @@
           session.flushAgain = false;
           const box = getOutbox();
           const ops = Object.entries(box.records).slice(0, 400);
-          if (!ops.length && !box.km) break;
+          if (!ops.length && !box.km && !box.est) break;
 
           const { db, fs } = firebase;
           const batch = fs.writeBatch(db);
@@ -2522,8 +2927,11 @@
             if (op.del) batch.delete(ref);
             else batch.set(ref, op.set);
           });
-          if (box.km) {
-            batch.set(fs.doc(db, 'usuarios', session.uid), { currentKm: box.km.value }, { merge: true });
+          const userFields = {};
+          if (box.km) userFields.currentKm = box.km.value;
+          if (box.est) userFields.aceitePorDias = box.est.value;
+          if (box.km || box.est) {
+            batch.set(fs.doc(db, 'usuarios', session.uid), userFields, { merge: true });
           }
           await batch.commit();
           if (session !== cloudSession) return;
@@ -2534,6 +2942,7 @@
             if (JSON.stringify(latest.records[id]) === JSON.stringify(op)) delete latest.records[id];
           });
           if (JSON.stringify(latest.km) === JSON.stringify(box.km)) latest.km = null;
+          if (JSON.stringify(latest.est) === JSON.stringify(box.est)) latest.est = null;
           saveOutbox(latest);
           cloudStatus = 'ok';
           if (outboxSize(latest)) session.flushAgain = true;
@@ -2570,6 +2979,9 @@
       localStorage.setItem(dataKey(STORAGE_KEY), JSON.stringify(Array.from(merged.values())));
       if (km === null) localStorage.removeItem(dataKey(KM_KEY));
       else localStorage.setItem(dataKey(KM_KEY), String(km));
+      const est = box.est ? box.est.value : session.est;
+      if (est) localStorage.setItem(dataKey(EST_KEY), est);
+      else localStorage.removeItem(dataKey(EST_KEY));
 
       cloudStatus = 'ok';
       const firstLoad = !session.ready;
@@ -2601,6 +3013,7 @@
         fs.onSnapshot(fs.doc(db, 'usuarios', uid), opts, snap => {
           if (snap.metadata.fromCache) return;
           session.km = snap.exists() ? parsePositiveNum(snap.data().currentKm) : null;
+          session.est = snap.exists() && typeof snap.data().aceitePorDias === 'string' ? snap.data().aceitePorDias : null;
           session.kmLoaded = true;
           applyCloudData(session);
         }, onError)
@@ -2743,10 +3156,12 @@
       saveAll(Array.from(map.values()), true);
       const km = getCurrentKm();
       if (guest.km !== null && (km === null || guest.km > km)) setCurrentKm(guest.km, true);
+      const guestEst = readJson(EST_KEY, null);
+      if (guestEst && !localStorage.getItem(dataKey(EST_KEY))) saveEst(guestEst);
 
       // Se conserva una copia de seguridad fuera de la vista
       localStorage.setItem(`${STORAGE_KEY}_copia`, JSON.stringify(guest));
-      [STORAGE_KEY, KM_KEY, META_KEY].forEach(k => localStorage.removeItem(k));
+      [STORAGE_KEY, KM_KEY, META_KEY, EST_KEY].forEach(k => localStorage.removeItem(k));
       render();
       renderAccount();
       showToast(`${countLabel(guest.records.length)} en tu cuenta.`);
@@ -3014,7 +3429,10 @@
       ];
       if (record.km) lines.push(`Kilometraje: ${formatKm(record.km)} km`);
       if (record.costo) lines.push(`Costo: S/ ${formatMoney(record.costo)}`);
-      if (record.type === 'mant' && record.titulo === 'Cambio de aceite' && Number(record.km) > 0) {
+      const estStatus = getEstStatus(allRecords);
+      if (estStatus) {
+        if (estStatus.oil) lines.push(`Próximo cambio de aceite: ${estStatus.due} (estimado)`);
+      } else if (record.type === 'mant' && record.titulo === 'Cambio de aceite' && Number(record.km) > 0) {
         lines.push(`Próximo cambio de aceite: ${formatKm(Number(record.km) + OIL_INTERVAL_KM)} km`);
       } else {
         const lastOil = getLastOilRecord(allRecords);
@@ -3037,12 +3455,20 @@
       }
 
       const lines = ['🛺 Mi Vehículo — Notas y Control'];
-      if (currentKm !== null) {
+      if (currentKm !== null && !getEst().on) {
         lines.push(`Km actual: ${formatKm(currentKm)} km`);
       }
-      if (lastOil) {
+      const estStatus = getEstStatus(allRecords);
+      if (estStatus) {
+        if (estStatus.oil) {
+          lines.push(`Último cambio de aceite: ${estStatus.oil.fecha}`);
+          lines.push(`Próximo cambio de aceite: ${estStatus.due} (estimado, ${formatKm(estStatus.est.daily)} km por día)`);
+        }
+      } else if (lastOil) {
         const status = getOilStatus(lastOil, currentKm);
-        lines.push(`Último cambio de aceite: ${formatKm(status.lastKm)} km (${lastOil.fecha})`);
+        lines.push(lastOil.estimado
+          ? `Último cambio de aceite: ${lastOil.fecha}`
+          : `Último cambio de aceite: ${formatKm(status.lastKm)} km (${lastOil.fecha})`);
         let nextLine = `Próximo cambio de aceite: ${formatKm(status.nextKm)} km`;
         if (status.remaining !== null) {
           if (status.remaining < 0) nextLine += ` (vencido por ${formatKm(Math.abs(status.remaining))} km)`;
@@ -3099,6 +3525,7 @@
     function render() {
       const allRecords = getRecords();
       renderOilBanner(allRecords);
+      syncEstNotifications();
       renderBackupStatus(allRecords);
       renderPartsSummary(allRecords);
 
@@ -3142,10 +3569,12 @@
         return;
       }
 
+      const est = getEst();
       list.innerHTML = filtered.map(r => {
         const isOil = r.type === 'mant' && r.titulo === 'Cambio de aceite' && Number(r.km) > 0;
-        const nextOilHtml = isOil
-          ? `<div class="next-oil">⚠️ Próximo cambio: ${formatKm(Number(r.km) + OIL_INTERVAL_KM)} km</div>`
+        const oilKm = est.anchor && String(est.anchor.oilId) === String(r.id) ? est.anchor.km : Number(r.km);
+        const nextOilHtml = isOil && !est.on
+          ? `<div class="next-oil">⚠️ Próximo cambio: ${formatKm(oilKm + OIL_INTERVAL_KM)} km</div>`
           : '';
 
         const metaParts = [];
@@ -3186,6 +3615,7 @@
       populateCategoryFilter();
       initDriveUI();
       initAccount();
+      initEst();
       // El acceso web de Google Drive no funciona dentro de la APK
       if (IS_APK) document.querySelector('.drive-section').classList.add('hidden');
 
