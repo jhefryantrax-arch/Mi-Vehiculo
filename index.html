@@ -1201,6 +1201,37 @@
     .brand-icon.app-icon { width: 36px; height: 36px; border-radius: 9px; }
     .welcome-icon.app-icon { width: 112px; height: 112px; margin: 0 auto; border-radius: 26px; }
 
+    /* ---------- AVISOS DEL ADMINISTRADOR ---------- */
+    .panel-notice {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding: 13px 8px 13px 15px;
+      border: 1px solid rgba(53, 189, 242, 0.5);
+      border-radius: var(--radius-lg);
+      background: #10222e;
+    }
+
+    .panel-notice-body { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .panel-notice-title { font-size: 0.98rem; }
+    .panel-notice-text { margin: 4px 0 0; font-size: 0.88rem; color: var(--text-soft); white-space: pre-line; }
+    .panel-notice-link { display: inline-block; margin-top: 8px; padding: 4px 0; font-size: 0.88rem; font-weight: 700; color: #6fd3f8; }
+
+    .panel-notice-close {
+      flex-shrink: 0;
+      width: 40px;
+      height: 40px;
+      margin: -6px 0;
+      border: none;
+      background: none;
+      color: var(--text-soft);
+      font-size: 1.05rem;
+      cursor: pointer;
+    }
+
+    .welcome .privacy-note { margin: 16px 0 0; font-size: 0.78rem; color: var(--muted); }
+
     /* ---------- ACEITE POR DÍAS ---------- */
     .est-link {
       margin-top: 10px;
@@ -1516,6 +1547,8 @@
   </header>
 
   <main class="container">
+    <div id="panel-notices" aria-live="polite"></div>
+
     <!-- BANNER DE PRÓXIMO CAMBIO DE ACEITE + SEMÁFORO Y KM ACTUAL -->
     <section id="oil-banner" class="oil-banner state-empty" aria-live="polite">
       <div id="oil-banner-content"></div>
@@ -1705,6 +1738,17 @@
       <button type="button" class="btn-google" data-google-login>Continuar con Google</button>
       <button type="button" class="btn-ghost" id="btn-guest">Usar sin cuenta</button>
       <div class="login-error hidden" role="alert"></div>
+      <p class="privacy-note">El administrador puede ver tu nombre, correo, versión y último ingreso. Tus registros son privados.</p>
+    </div>
+  </div>
+
+  <!-- ACCESO SUSPENDIDO POR EL ADMINISTRADOR -->
+  <div id="blocked" class="welcome hidden" role="alertdialog" aria-modal="true" aria-labelledby="blocked-title">
+    <div class="welcome-inner">
+      <div class="welcome-icon app-icon" aria-hidden="true"></div>
+      <h2 id="blocked-title">Tu acceso fue suspendido</h2>
+      <p>Tus datos no se borraron. Si crees que es un error, escríbele al administrador.</p>
+      <button type="button" class="btn-ghost" id="btn-blocked-logout">Cerrar sesión</button>
     </div>
   </div>
 
@@ -2356,7 +2400,7 @@
         }
         const key = JSON.stringify([perm, list]);
         if (key === estNotifKey) return;
-        const { notifications } = await native('LocalNotifications', 'getPending');
+        const notifications = (await native('LocalNotifications', 'getPending')).notifications.filter(n => n.id < 9000);
         if (notifications.length) {
           await native('LocalNotifications', 'cancel', { notifications: notifications.map(n => ({ id: n.id })) });
         }
@@ -3052,8 +3096,10 @@
         account = { uid: user.uid, email: user.email || '', name: user.displayName || '' };
         localStorage.setItem(ACCOUNT_KEY, JSON.stringify(account));
         localStorage.removeItem(GUEST_KEY);
-        startCloudSession(user.uid);
+        panelLink.start(firebase.fs, firebase.db, user);
+        if (!accessBlocked) startCloudSession(user.uid);
       } else {
+        panelLink.stop();
         stopCloudSession();
         account = null;
         localStorage.removeItem(ACCOUNT_KEY);
@@ -3119,6 +3165,204 @@
         showToast('Sesión cerrada.');
       } catch {
         showToast('No se pudo cerrar sesión. Revisa tu conexión.', 'err');
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // Enlace con el panel de administrador (carpeta /panel de Mi-Vehiculo)
+    //   perfiles/{uid} -> nombre, correo y uso de cada app (lo escribe la persona)
+    //   avisos/{id}    -> mensajes del administrador
+    //   bloqueos/{uid} -> { vehiculo, ingresos } en true si se suspendió el acceso
+    // Si las reglas de Firestore aún no lo permiten, la app sigue igual que siempre.
+    // ------------------------------------------------------------------
+    function createPanelLink({ app, version, platform, box, onBlocked, setTopics }) {
+      const CLOSED_KEY = 'panel_avisos_cerrados_v1';
+      let session = null;
+
+      const load = (key, fallback) => {
+        try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
+      };
+      const store = (key, value) => {
+        try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* sin espacio */ }
+      };
+      const blockKey = uid => `panel_bloqueado_v1_${app}_${uid}`;
+      const peruDay = () => new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 10);
+
+      function element(tag, className, text) {
+        const el = document.createElement(tag);
+        el.className = className;
+        if (text) el.textContent = text;
+        return el;
+      }
+
+      function render() {
+        box.replaceChildren();
+        if (!session || session.blocked) return;
+        const closed = load(CLOSED_KEY, []);
+        Object.values(session.lists).flat()
+          .filter(a => a.enApp === true && Array.isArray(a.apps) && a.apps.includes(app)
+            && String(a.hasta || '') >= peruDay() && !closed.includes(a.id))
+          .sort((a, b) => b.orden - a.orden)
+          .slice(0, 3)
+          .forEach(a => {
+            const card = element('section', 'panel-notice');
+            const body = element('div', 'panel-notice-body');
+            body.append(element('strong', 'panel-notice-title', String(a.titulo || '')));
+            if (a.texto) body.append(element('p', 'panel-notice-text', String(a.texto)));
+            if (/^https:\/\//.test(a.enlace || '')) {
+              const link = element('a', 'panel-notice-link', 'Abrir enlace');
+              link.href = a.enlace;
+              link.target = '_blank';
+              link.rel = 'noopener noreferrer';
+              body.append(link);
+            }
+            const close = element('button', 'panel-notice-close', '✕');
+            close.type = 'button';
+            close.setAttribute('aria-label', 'Quitar aviso');
+            close.addEventListener('click', () => {
+              store(CLOSED_KEY, [...load(CLOSED_KEY, []), a.id].slice(-200));
+              render();
+            });
+            card.append(body, close);
+            box.append(card);
+          });
+      }
+
+      async function saveProfile(s) {
+        if (s.blocked || Date.now() - s.profileAt < 6 * 3600e3) return;
+        s.profileAt = Date.now();
+        try {
+          const { fs, user } = s;
+          const ref = fs.doc(s.db, 'perfiles', user.uid);
+          const snap = await fs.getDoc(ref);
+          const known = snap.exists() && snap.data().apps && snap.data().apps[app];
+          const use = { version, plataforma: platform, ultimo: fs.serverTimestamp() };
+          if (!known) use.primero = fs.serverTimestamp();
+          await fs.setDoc(ref, {
+            nombre: String(user.displayName || '').slice(0, 100),
+            correo: user.email,
+            apps: { [app]: use }
+          }, { merge: true });
+        } catch {
+          s.profileAt = 0; // se intenta otra vez al volver a la app
+        }
+      }
+
+      function setBlocked(s, blocked) {
+        const changed = s.blocked !== blocked;
+        s.blocked = blocked;
+        store(blockKey(s.user.uid), blocked);
+        if (changed) {
+          onBlocked(blocked);
+          setTopics(blocked ? [] : [app, `${app}_${s.user.uid}`]);
+          render();
+        }
+        saveProfile(s);
+      }
+
+      function start(fs, db, user) {
+        stop(false);
+        const s = { fs, db, user, blocked: load(blockKey(user.uid), false) === true, lists: {}, profileAt: 0, off: [] };
+        session = s;
+        onBlocked(s.blocked);
+        setTopics(s.blocked ? [] : [app, `${app}_${user.uid}`]);
+        const opts = { includeMetadataChanges: true };
+        const ignore = () => {};
+        s.off.push(fs.onSnapshot(fs.doc(db, 'bloqueos', user.uid), opts, snap => {
+          if (session !== s || snap.metadata.fromCache) return;
+          setBlocked(s, snap.exists() && snap.data()[app] === true);
+        }, ignore));
+        ['todos', user.uid].forEach(target => {
+          const q = fs.query(fs.collection(db, 'avisos'), fs.where('para', '==', target));
+          s.off.push(fs.onSnapshot(q, snap => {
+            if (session !== s) return;
+            s.lists[target] = snap.docs.map(d => {
+              const a = d.data();
+              return { ...a, id: d.id, orden: a.creado && a.creado.toMillis ? a.creado.toMillis() : 0 };
+            });
+            render();
+          }, ignore));
+        });
+      }
+
+      function stop(signedOut = true) {
+        if (session) session.off.forEach(fn => fn());
+        session = null;
+        render();
+        if (signedOut) {
+          onBlocked(false);
+          setTopics([]);
+        }
+      }
+
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && session) {
+          saveProfile(session);
+          render();
+        }
+      });
+
+      return { start, stop, isBlocked: uid => load(blockKey(uid), false) === true };
+    }
+
+    let panelLink = null;
+    let accessBlocked = false;
+
+    function setAccessBlocked(blocked) {
+      document.getElementById('blocked').classList.toggle('hidden', !blocked);
+      if (blocked === accessBlocked) return;
+      accessBlocked = blocked;
+      if (blocked) stopCloudSession();
+      else if (account && firebase) startCloudSession(account.uid);
+    }
+
+    // Notificaciones que envía el panel: cada app se suscribe a su tema y al de la persona
+    let topicQueue = Promise.resolve();
+    function setPanelTopics(topics) {
+      if (!IS_APK) return;
+      const TOPICS_KEY = 'panel_temas_v1';
+      topicQueue = topicQueue.then(async () => {
+        const before = readJson(TOPICS_KEY, []);
+        for (const topic of before.filter(t => !topics.includes(t))) {
+          await native('FirebaseMessaging', 'unsubscribeFromTopic', { topic });
+        }
+        if (topics.length) {
+          await native('FirebaseMessaging', 'createChannel', { id: 'avisos', name: 'Avisos', importance: 4 });
+          const { receive } = await native('FirebaseMessaging', 'checkPermissions');
+          if (receive !== 'granted' && !localStorage.getItem('panel_permiso_v1')) {
+            localStorage.setItem('panel_permiso_v1', '1'); // se pregunta una sola vez
+            await native('FirebaseMessaging', 'requestPermissions');
+          }
+          for (const topic of topics) await native('FirebaseMessaging', 'subscribeToTopic', { topic });
+        }
+        localStorage.setItem(TOPICS_KEY, JSON.stringify(topics));
+      }).catch(err => console.error('Avisos:', err));
+    }
+
+    function initPanelLink() {
+      const label = document.getElementById('app-version').textContent;
+      panelLink = createPanelLink({
+        app: 'vehiculo',
+        version: label.replace(/[^0-9.]/g, '') || 'web',
+        platform: IS_APK ? 'apk' : 'web',
+        box: document.getElementById('panel-notices'),
+        onBlocked: setAccessBlocked,
+        setTopics: setPanelTopics
+      });
+      document.getElementById('btn-blocked-logout').addEventListener('click', signOutAccount);
+      if (account && panelLink.isBlocked(account.uid)) setAccessBlocked(true);
+      if (!IS_APK) return;
+      try {
+        // Con la app abierta Android no muestra los avisos por su cuenta
+        window.Capacitor.nativeCallback('FirebaseMessaging', 'addListener', { eventName: 'notificationReceived' }, ev => {
+          const n = ev && ev.notification;
+          if (!n || !n.title) return;
+          native('LocalNotifications', 'schedule', {
+            notifications: [{ id: 9000 + Math.floor(Math.random() * 900), title: n.title, body: n.body || '', channelId: 'avisos' }]
+          }).catch(() => {});
+        });
+      } catch (err) {
+        console.error('Avisos:', err);
       }
     }
 
@@ -3233,6 +3477,8 @@
         localStorage.setItem(dataKey(MIGRATE_SKIP_KEY), '1');
         closeModal('modal-migrate');
       });
+
+      initPanelLink();
 
       // Cargar antes del toque: el navegador bloquea la ventana si se abre tarde
       const connect = () => loadFirebase().catch(() => {});

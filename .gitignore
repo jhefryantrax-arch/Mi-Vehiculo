@@ -4,3 +4,5 @@ android/
 *.p12
 *.jks
 *.keystore
+*firebase-adminsdk*.json
+*serviceAccount*.json

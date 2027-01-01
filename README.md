@@ -72,6 +72,15 @@ Por defecto está **desactivada** para mantener el modo offline sin peticiones e
 
 ---
 
+## Panel de administrador
+
+Está en `/panel` y sirve para **Mi Vehículo** y **Mis Ingresos**, que comparten el proyecto de Firebase. Muestra quién usa cada app y su versión, envía avisos y suspende cuentas. No puede leer los registros de nadie.
+
+- El acceso lo deciden las reglas de `firestore.rules`: al publicarlas hay que poner el correo del administrador.
+- Las notificaciones las envía `.github/workflows/avisos.yml` cada 10 minutos, aproximadamente. Necesita el secreto `FIREBASE_ADMIN_KEY` con el JSON de la cuenta de servicio de Firebase. Nunca subas ese archivo al repositorio.
+
+---
+
 ## APK para Android
 
 GitHub compila la APK con cada cambio (`.github/workflows/apk.yml`). Las versiones de `main` se publican en **Releases**, listas para descargar en el celular.

@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0c1424">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Panel JP-Antrax</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0c1424; --card: #142036; --raised: #1b2a45; --line: #2a3b5c;
+      --text: #eef4fb; --soft: #a9b9d2; --accent: #35bdf2; --on-accent: #06202d;
+      --ok: #3ddc97; --warn: #f3b84c; --bad: #ff6b6b;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .hidden { display: none !important; }
+    h1, h2, h3, p { margin: 0; }
+
+    header { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 0; }
+    .head { max-width: 860px; margin: auto; display: flex; align-items: center; gap: 10px; }
+    .head img { width: 34px; height: 34px; border-radius: 9px; }
+    .head h1 { flex: 1; font-size: 1.08rem; }
+    nav { max-width: 860px; margin: 8px auto 0; display: flex; }
+    nav button { flex: 1; min-height: 46px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--soft); font-weight: 650; }
+    nav button[aria-selected="true"] { color: var(--text); border-color: var(--accent); }
+    main { max-width: 860px; margin: auto; padding: 18px 16px calc(40px + env(safe-area-inset-bottom, 0px)); }
+
+    .btn { min-height: 46px; padding: 0 18px; border: 1px solid var(--line); border-radius: 10px; background: var(--raised); font-weight: 650; white-space: nowrap; flex-shrink: 0; }
+    .btn.main { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+    .btn.bad { background: none; border-color: var(--bad); color: var(--bad); }
+    .btn.small { min-height: 40px; padding: 0 12px; font-size: .88rem; }
+    .btn:disabled { opacity: .55; cursor: wait; }
+    .soft { color: var(--soft); font-size: .88rem; }
+
+    .login { min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px; text-align: center; }
+    .login img { width: 104px; height: 104px; border-radius: 26px; }
+    .login .btn { width: min(320px, 82vw); }
+    .error { color: var(--warn); font-size: .9rem; max-width: 340px; }
+
+    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .stat { padding: 14px 16px; border-radius: 12px; background: var(--card); }
+    .stat b { display: block; font-size: 1.9rem; line-height: 1.15; font-variant-numeric: tabular-nums; }
+    section h2 { font-size: 1.05rem; margin: 26px 0 10px; }
+    .rows { border-radius: 12px; background: var(--card); overflow: hidden; }
+    .row { display: flex; justify-content: space-between; gap: 12px; padding: 12px 16px; }
+    .row + .row { border-top: 1px solid var(--line); }
+
+    .search { width: 100%; }
+    .field { width: 100%; min-height: 46px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+    textarea.field { min-height: 110px; resize: vertical; }
+    select.field { appearance: auto; }
+    .person { margin-top: 12px; padding: 14px 16px; border-radius: 12px; background: var(--card); overflow-wrap: anywhere; }
+    .person h3 { font-size: 1.02rem; }
+    .use { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+    .use > div { flex: 1; min-width: 0; }
+    .tag { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 99px; background: var(--raised); font-size: .75rem; font-weight: 650; }
+    .tag.bad { background: #47202a; color: #ffb3b3; }
+
+    form label, .legend { display: block; margin: 16px 0 6px; font-weight: 650; font-size: .92rem; }
+    fieldset { border: 0; margin: 18px 0 0; padding: 0; }
+    .legend { margin-top: 0; padding: 0; }
+    .checks { display: flex; flex-wrap: wrap; gap: 8px; }
+    .checks label { display: flex; align-items: center; gap: 8px; margin: 0; min-height: 46px; padding: 0 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); font-weight: 550; }
+    .checks input { width: 19px; height: 19px; accent-color: var(--accent); }
+    .checks label:has(:checked) { border-color: var(--accent); }
+    form .btn.main { width: 100%; margin-top: 20px; }
+    .notice { margin-top: 12px; padding: 14px 16px; border-radius: 12px; background: var(--card); overflow-wrap: anywhere; }
+    .notice p { white-space: pre-line; margin-top: 4px; }
+    .notice .foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-top: 10px; }
+    .state-ok { color: var(--ok); } .state-wait { color: var(--warn); } .state-bad { color: var(--bad); }
+
+    dialog { width: min(420px, calc(100vw - 32px)); border: 1px solid var(--line); border-radius: 16px; background: var(--card); color: var(--text); padding: 20px; }
+    dialog::backdrop { background: rgba(3, 8, 18, .72); }
+    dialog p { margin-top: 8px; white-space: pre-line; overflow-wrap: anywhere; }
+    dialog .acts { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+    #toast { position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); padding: 12px 18px; border-radius: 10px; background: var(--text); color: var(--bg); font-weight: 650; }
+    @media (min-width: 640px) { .stats { grid-template-columns: repeat(4, 1fr); } }
+  </style>
+</head>
+<body>
+  <div id="login" class="login">
+    <img src="icon-192.png" alt="">
+    <h1>Panel JP-Antrax</h1>
+    <p class="soft">Solo para el administrador.</p>
+    <button id="btn-login" class="btn main" type="button" disabled>Cargando…</button>
+    <p id="login-error" class="error hidden" role="alert"></p>
+  </div>
+
+  <div id="app" class="hidden">
+    <header>
+      <div class="head">
+        <img src="icon-192.png" alt="">
+        <h1>Panel JP-Antrax</h1>
+        <button id="btn-logout" class="btn small" type="button">Salir</button>
+      </div>
+      <nav role="tablist">
+        <button role="tab" type="button" data-tab="resumen" aria-selected="true">Resumen</button>
+        <button role="tab" type="button" data-tab="usuarios" aria-selected="false">Usuarios</button>
+        <button role="tab" type="button" data-tab="avisos" aria-selected="false">Avisos</button>
+      </nav>
+    </header>
+    <main>
+      <div id="tab-resumen">
+        <div id="stats" class="stats"></div>
+        <section><h2>Versiones instaladas</h2><div id="versions" class="rows"></div></section>
+        <section><h2>Últimos ingresos</h2><div id="recent" class="rows"></div></section>
+      </div>
+      <div id="tab-usuarios" class="hidden">
+        <input id="search" class="field search" type="search" placeholder="Buscar por nombre o correo" aria-label="Buscar usuario">
+        <div id="people"></div>
+      </div>
+      <div id="tab-avisos" class="hidden">
+        <form id="form" autocomplete="off">
+          <label for="f-titulo" style="margin-top:0">Título</label>
+          <input id="f-titulo" class="field" maxlength="60" required placeholder="¡Feliz Navidad! 🎄">
+          <label for="f-texto">Mensaje</label>
+          <textarea id="f-texto" class="field" maxlength="400" placeholder="Escribe aquí el mensaje"></textarea>
+          <label for="f-enlace">Enlace (opcional)</label>
+          <input id="f-enlace" class="field" type="url" maxlength="500" pattern="https://.*" placeholder="https://…">
+          <label for="f-para">¿Para quién?</label>
+          <select id="f-para" class="field"></select>
+          <fieldset><legend class="legend">¿A qué app?</legend>
+            <div class="checks">
+              <label><input type="checkbox" name="apps" value="vehiculo" checked> Mi Vehículo</label>
+              <label><input type="checkbox" name="apps" value="ingresos" checked> Mis Ingresos</label>
+            </div>
+          </fieldset>
+          <fieldset><legend class="legend">¿Cómo les llega?</legend>
+            <div class="checks">
+              <label><input type="checkbox" id="f-noti" checked> Notificación (suena)</label>
+              <label><input type="checkbox" id="f-enapp" checked> Dentro de la app</label>
+            </div>
+          </fieldset>
+          <label for="f-hasta">Mostrar dentro de la app hasta</label>
+          <input id="f-hasta" class="field" type="date" required>
+          <button class="btn main" type="submit">Enviar aviso</button>
+        </form>
+        <section><h2>Avisos enviados</h2><div id="notices"></div></section>
+      </div>
+    </main>
+  </div>
+
+  <dialog id="confirm" aria-labelledby="c-title">
+    <h2 id="c-title" style="font-size:1.1rem"></h2>
+    <p id="c-text" class="soft"></p>
+    <div class="acts">
+      <button id="c-no" class="btn" type="button">Cancelar</button>
+      <button id="c-yes" class="btn main" type="button"></button>
+    </div>
+  </dialog>
+  <div id="toast" class="hidden" role="status"></div>
+
+  <script>
+    // Configuración pública de Firebase. Quién puede entrar lo deciden las reglas de Firestore.
+    const CONFIG = {
+      apiKey: 'AIzaSyBnRphrj2hhgng6FxEKiVa8PAxRjvvnOcQ',
+      authDomain: 'mi-vehicul.firebaseapp.com',
+      projectId: 'mi-vehicul'
+    };
+    const SDK = 'https://www.gstatic.com/firebasejs/13.5.1';
+    const APPS = { vehiculo: 'Mi Vehículo', ingresos: 'Mis Ingresos' };
+    const DAY = 864e5;
+
+    const $ = id => document.getElementById(id);
+    let fb = null;
+    let me = null;
+    let off = [];
+    let people = [];
+    let blocks = {};
+    let notices = [];
+
+    function el(tag, className = '', text = '') {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== '') node.textContent = text;
+      return node;
+    }
+
+    function toast(text) {
+      $('toast').textContent = text;
+      $('toast').classList.remove('hidden');
+      clearTimeout(toast.timer);
+      toast.timer = setTimeout(() => $('toast').classList.add('hidden'), 3200);
+    }
+
+    function ask(title, text, yes, danger = false) {
+      $('c-title').textContent = title;
+      $('c-text').textContent = text;
+      $('c-yes').textContent = yes;
+      $('c-yes').className = danger ? 'btn bad' : 'btn main';
+      const box = $('confirm');
+      box.returnValue = '';
+      box.showModal();
+      return new Promise(resolve => {
+        $('c-yes').onclick = () => box.close('si');
+        $('c-no').onclick = () => box.close('');
+        box.onclose = () => resolve(box.returnValue === 'si');
+      });
+    }
+
+    const millis = t => (t && t.toMillis ? t.toMillis() : 0);
+    const peruDay = ms => new Date(ms - 5 * 3600e3).toISOString().slice(0, 10);
+
+    function ago(ms) {
+      if (!ms) return 'sin fecha';
+      const days = Math.round((Date.parse(peruDay(Date.now())) - Date.parse(peruDay(ms))) / DAY);
+      const time = new Date(ms).toLocaleTimeString('es-PE', { timeZone: 'America/Lima', hour: 'numeric', minute: '2-digit' });
+      if (days <= 0) return `hoy, ${time}`;
+      if (days === 1) return `ayer, ${time}`;
+      if (days < 30) return `hace ${days} días`;
+      return new Date(ms).toLocaleDateString('es-PE', { timeZone: 'America/Lima', day: 'numeric', month: 'short', year: 'numeric' });
+    }
+
+    const usesOf = p => Object.keys(APPS).filter(a => p.apps && p.apps[a]);
+    const lastOf = p => Math.max(0, ...usesOf(p).map(a => millis(p.apps[a].ultimo)));
+    const nameOf = p => p.nombre || p.correo;
+    const versionOf = u => (u.plataforma === 'web' ? 'web' : `versión ${u.version}`);
+
+    // ---------- Resumen ----------
+    function renderSummary() {
+      const count = fn => people.filter(fn).length;
+      const stats = [
+        ['Personas', people.length],
+        ['Mi Vehículo', count(p => usesOf(p).includes('vehiculo'))],
+        ['Mis Ingresos', count(p => usesOf(p).includes('ingresos'))],
+        ['Activas en 7 días', count(p => Date.now() - lastOf(p) < 7 * DAY)]
+      ];
+      $('stats').replaceChildren(...stats.map(([label, n]) => {
+        const box = el('div', 'stat');
+        box.append(el('b', '', String(n)), el('span', 'soft', label));
+        return box;
+      }));
+
+      const versions = new Map();
+      people.forEach(p => usesOf(p).forEach(a => {
+        const key = `${APPS[a]}, ${versionOf(p.apps[a])}`;
+        versions.set(key, (versions.get(key) || 0) + 1);
+      }));
+      const row = (a, b) => {
+        const r = el('div', 'row');
+        r.append(el('span', '', a), el('span', 'soft', b));
+        return r;
+      };
+      const empty = text => row(text, '');
+      $('versions').replaceChildren(...(versions.size
+        ? [...versions].sort((a, b) => b[0].localeCompare(a[0], 'es', { numeric: true })).map(([k, n]) => row(k, n === 1 ? '1 persona' : `${n} personas`))
+        : [empty('Aparecerán cuando alguien abra la versión nueva de las apps.')]));
+      $('recent').replaceChildren(...(people.length
+        ? people.slice(0, 5).map(p => row(nameOf(p), ago(lastOf(p))))
+        : [empty('Todavía no hay ingresos.')]));
+    }
+
+    // ---------- Usuarios ----------
+    function renderPeople() {
+      const q = $('search').value.trim().toLowerCase();
+      const list = people.filter(p => `${p.nombre} ${p.correo}`.toLowerCase().includes(q));
+      $('people').replaceChildren(...(list.length ? list.map(personCard) : [
+        el('p', 'person soft', q ? 'Nadie coincide con esa búsqueda.' : 'Cada persona aparece aquí cuando abre la versión nueva de la app e inicia sesión.')
+      ]));
+    }
+
+    function personCard(p) {
+      const card = el('article', 'person');
+      const title = el('h3', '', nameOf(p));
+      const isMe = p.uid === me.uid;
+      if (isMe) title.append(el('span', 'tag', 'Tú'));
+      card.append(title, el('p', 'soft', p.correo));
+      Object.keys(APPS).forEach(a => {
+        const use = p.apps && p.apps[a];
+        const blocked = Boolean(blocks[p.uid] && blocks[p.uid][a]);
+        if (!use && !blocked) return;
+        const line = el('div', 'use');
+        const info = el('div');
+        const name = el('strong', '', APPS[a]);
+        if (blocked) name.append(el('span', 'tag bad', 'Bloqueado'));
+        info.append(name, el('p', 'soft', use ? `${versionOf(use)[0].toUpperCase()}${versionOf(use).slice(1)}. Entró ${ago(millis(use.ultimo))}` : 'No la ha usado'));
+        line.append(info);
+        if (!isMe) {
+          const btn = el('button', `btn small${blocked ? '' : ' bad'}`, blocked ? 'Desbloquear' : 'Bloquear');
+          btn.type = 'button';
+          btn.addEventListener('click', () => toggleBlock(p, a, !blocked));
+          line.append(btn);
+        }
+        card.append(line);
+      });
+      const write = el('button', 'btn small', 'Enviarle un aviso');
+      write.type = 'button';
+      write.style.marginTop = '14px';
+      write.addEventListener('click', () => {
+        showTab('avisos');
+        $('f-para').value = p.uid;
+        document.querySelectorAll('[name=apps]').forEach(c => { c.checked = usesOf(p).includes(c.value); });
+        $('f-titulo').focus();
+      });
+      card.append(write);
+      return card;
+    }
+
+    async function toggleBlock(p, app, block) {
+      const ok = await ask(
+        block ? `¿Bloquear a ${nameOf(p)}?` : `¿Desbloquear a ${nameOf(p)}?`,
+        block
+          ? `No podrá usar ${APPS[app]} con su cuenta. Sus datos no se borran y puedes desbloquearlo cuando quieras.`
+          : `Volverá a usar ${APPS[app]} con todos sus datos.`,
+        block ? 'Bloquear' : 'Desbloquear', block);
+      if (!ok) return;
+      await save(() => fb.fs.setDoc(fb.fs.doc(fb.db, 'bloqueos', p.uid), { [app]: block }, { merge: true }),
+        block ? 'Cuenta bloqueada.' : 'Cuenta desbloqueada.');
+    }
+
+    // ---------- Avisos ----------
+    function renderTargets() {
+      const before = $('f-para').value;
+      const all = el('option', '', 'Todos');
+      all.value = 'todos';
+      $('f-para').replaceChildren(all, ...people.map(p => {
+        const o = el('option', '', p.nombre ? `${p.nombre} (${p.correo})` : p.correo);
+        o.value = p.uid;
+        return o;
+      }));
+      if (before && [...$('f-para').options].some(o => o.value === before)) $('f-para').value = before;
+    }
+
+    const STATES = {
+      pendiente: ['state-wait', 'Notificación: saldrá en unos minutos'],
+      enviando: ['state-wait', 'Notificación: enviando'],
+      enviado: ['state-ok', 'Notificación enviada'],
+      error: ['state-bad', 'La notificación no se pudo enviar'],
+      vencido: ['state-bad', 'No se envió: ya había pasado la fecha']
+    };
+
+    function renderNotices() {
+      const today = peruDay(Date.now());
+      $('notices').replaceChildren(...(notices.length ? notices.map(a => {
+        const card = el('article', 'notice');
+        card.append(el('strong', '', a.titulo));
+        if (a.texto) card.append(el('p', '', a.texto));
+        if (a.enlace) card.append(el('p', 'soft', a.enlace));
+        const foot = el('div', 'foot');
+        const info = el('div', 'soft');
+        const target = a.para === 'todos' ? 'Todos' : nameOf(people.find(p => p.uid === a.para) || { correo: 'Una persona' });
+        info.append(el('div', '', `${target}, ${a.apps.map(x => APPS[x]).join(' y ')}. ${a.creado ? ago(millis(a.creado)) : 'ahora'}`));
+        if (a.enApp) info.append(el('div', '', a.hasta >= today ? `Visible en la app hasta el ${a.hasta.split('-').reverse().join('/')}` : 'Ya no se muestra en la app'));
+        if (a.notificar) {
+          const [cls, text] = STATES[a.estado] || STATES.pendiente;
+          info.append(el('div', cls, text));
+        }
+        const del = el('button', 'btn small bad', 'Borrar');
+        del.type = 'button';
+        del.addEventListener('click', async () => {
+          if (await ask('¿Borrar este aviso?', 'Dejará de verse dentro de las apps. Una notificación que ya llegó no se puede retirar.', 'Borrar', true)) {
+            await save(() => fb.fs.deleteDoc(fb.fs.doc(fb.db, 'avisos', a.id)), 'Aviso borrado.');
+          }
+        });
+        foot.append(info, del);
+        card.append(foot);
+        return card;
+      }) : [el('p', 'notice soft', 'Todavía no has enviado avisos.')]));
+    }
+
+    async function sendNotice(event) {
+      event.preventDefault();
+      const apps = [...document.querySelectorAll('[name=apps]:checked')].map(c => c.value);
+      const notificar = $('f-noti').checked;
+      const enApp = $('f-enapp').checked;
+      const hasta = $('f-hasta').value;
+      if (!apps.length) return toast('Elige al menos una app.');
+      if (!notificar && !enApp) return toast('Elige cómo les llega.');
+      if (hasta < peruDay(Date.now())) return toast('La fecha ya pasó.');
+      const para = $('f-para').value;
+      const aviso = {
+        titulo: $('f-titulo').value.trim(),
+        texto: $('f-texto').value.trim(),
+        enlace: $('f-enlace').value.trim(),
+        para, apps, notificar, enApp, hasta,
+        estado: notificar ? 'pendiente' : 'no',
+        creado: fb.fs.serverTimestamp()
+      };
+      if (!aviso.titulo) return toast('Escribe un título.');
+      const target = $('f-para').selectedOptions[0].textContent;
+      const ok = await ask('¿Enviar este aviso?',
+        `${aviso.titulo}${aviso.texto ? `\n${aviso.texto}` : ''}\n\nPara: ${target}\nApp: ${apps.map(a => APPS[a]).join(' y ')}`, 'Enviar');
+      if (!ok) return;
+      if (await save(() => fb.fs.addDoc(fb.fs.collection(fb.db, 'avisos'), aviso), 'Aviso enviado.')) resetForm();
+    }
+
+    function resetForm() {
+      $('form').reset();
+      $('f-para').value = 'todos';
+      $('f-hasta').min = peruDay(Date.now());
+      $('f-hasta').value = peruDay(Date.now() + 7 * DAY);
+    }
+
+    async function save(job, done) {
+      try {
+        await job();
+        toast(done);
+        return true;
+      } catch (err) {
+        console.error(err);
+        toast('No se pudo guardar. Revisa tu conexión.');
+        return false;
+      }
+    }
+
+    // ---------- Sesión ----------
+    function showTab(name) {
+      document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
+      ['resumen', 'usuarios', 'avisos'].forEach(t => $(`tab-${t}`).classList.toggle('hidden', t !== name));
+      window.scrollTo(0, 0);
+    }
+
+    function loginError(text) {
+      $('login-error').textContent = text;
+      $('login-error').classList.toggle('hidden', !text);
+    }
+
+    function listen() {
+      const { fs, db } = fb;
+      const denied = err => {
+        console.error(err);
+        if (!me) return;
+        if (err.code === 'permission-denied') {
+          loginError('Esta cuenta no es la del administrador, o falta publicar las reglas nuevas en Firebase.');
+          fb.authSdk.signOut(fb.auth);
+        } else {
+          toast('No se pudo conectar.');
+        }
+      };
+      off.push(
+        fs.onSnapshot(fs.collection(db, 'perfiles'), snap => {
+          people = snap.docs.map(d => ({ ...d.data(), uid: d.id })).sort((a, b) => lastOf(b) - lastOf(a));
+          $('login').classList.add('hidden');
+          $('app').classList.remove('hidden');
+          renderSummary();
+          renderPeople();
+          renderTargets();
+          renderNotices();
+        }, denied),
+        fs.onSnapshot(fs.collection(db, 'bloqueos'), snap => {
+          blocks = Object.fromEntries(snap.docs.map(d => [d.id, d.data()]));
+          renderPeople();
+        }, denied),
+        fs.onSnapshot(fs.collection(db, 'avisos'), snap => {
+          notices = snap.docs.map(d => ({ ...d.data(), id: d.id }))
+            .sort((a, b) => (millis(b.creado) || Infinity) - (millis(a.creado) || Infinity));
+          renderNotices();
+        }, denied)
+      );
+    }
+
+    function onUser(user) {
+      off.forEach(fn => fn());
+      off = [];
+      me = user;
+      people = [];
+      blocks = {};
+      notices = [];
+      if (user) {
+        loginError('');
+        $('btn-login').textContent = 'Entrando…';
+        $('btn-login').disabled = true;
+        listen();
+      } else {
+        $('app').classList.add('hidden');
+        $('login').classList.remove('hidden');
+        $('btn-login').textContent = 'Entrar con Google';
+        $('btn-login').disabled = false;
+      }
+    }
+
+    async function load() {
+      try {
+        const [appSdk, authSdk, fs] = await Promise.all(['app', 'auth', 'firestore'].map(n => import(`${SDK}/firebase-${n}.js`)));
+        // Nombre propio: la sesión del panel no se mezcla con la de las apps web
+        const app = appSdk.initializeApp(CONFIG, 'panel');
+        const auth = authSdk.getAuth(app);
+        auth.languageCode = 'es';
+        fb = { auth, authSdk, fs, db: fs.getFirestore(app) };
+        authSdk.onAuthStateChanged(auth, onUser);
+      } catch (err) {
+        console.error(err);
+        loginError('No hay conexión. Revisa tu internet y vuelve a tocar el botón.');
+        $('btn-login').textContent = 'Reintentar';
+        $('btn-login').disabled = false;
+      }
+    }
+
+    async function login() {
+      loginError('');
+      if (!fb) return load();
+      const provider = new fb.authSdk.GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
+      try {
+        await fb.authSdk.signInWithPopup(fb.auth, provider);
+      } catch (err) {
+        const code = (err && err.code) || '';
+        if (/popup-closed|cancelled-popup/.test(code)) return;
+        console.error(err);
+        loginError(code === 'auth/unauthorized-domain'
+          ? `Falta autorizar ${location.hostname} en Firebase: Authentication, Configuración, Dominios autorizados.`
+          : code === 'auth/popup-blocked' ? 'El navegador bloqueó la ventana de Google. Permite las ventanas emergentes y toca otra vez.'
+          : 'No se pudo entrar. Inténtalo otra vez.');
+      }
+    }
+
+    document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
+    $('btn-login').addEventListener('click', login);
+    $('btn-logout').addEventListener('click', () => fb.authSdk.signOut(fb.auth));
+    $('search').addEventListener('input', renderPeople);
+    $('form').addEventListener('submit', sendNotice);
+    resetForm();
+    load();
+  </script>
+</body>
+</html>

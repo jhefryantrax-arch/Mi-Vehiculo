@@ -1,0 +1,32 @@
+name: Enviar avisos
+
+on:
+  schedule:
+    - cron: '4-59/10 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency: avisos
+
+jobs:
+  enviar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Enviar pendientes
+        env:
+          FIREBASE_ADMIN_KEY: ${{ secrets.FIREBASE_ADMIN_KEY }}
+        run: node scripts/enviar-avisos.mjs
+      # GitHub apaga las tareas programadas tras 60 días sin cambios en el repositorio
+      - name: Mantener activa la tarea
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ $((GITHUB_RUN_NUMBER % 100)) -eq 0 ]; then
+            gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/avisos.yml/enable"
+          fi

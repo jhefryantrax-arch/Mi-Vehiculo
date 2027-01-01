@@ -3,7 +3,7 @@ name: Compilar APK
 on:
   push:
     branches: [main, 'claude/**']
-    paths-ignore: ['README.md']
+    paths-ignore: ['README.md', 'panel/**', 'scripts/**', 'firestore.rules', '.github/workflows/avisos.yml']
   workflow_dispatch:
 
 permissions:
@@ -41,6 +41,9 @@ jobs:
           MF=android/app/src/main/AndroidManifest.xml
           sed -i 's#</manifest>#    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />\n    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />\n</manifest>#' "$MF"
           grep -q USE_EXACT_ALARM "$MF"
+          # Ícono y canal de los avisos del panel
+          sed -i 's#</application>#    <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_stat_mv" />\n        <meta-data android:name="com.google.firebase.messaging.default_notification_color" android:resource="@color/mv_aviso" />\n        <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="avisos" />\n    </application>#' "$MF"
+          grep -q default_notification_channel_id "$MF"
           # Acceso con Google
           sed -i 's/^ext {/ext {\n    rgcfaIncludeGoogle = true/' android/variables.gradle
           grep -q rgcfaIncludeGoogle android/variables.gradle

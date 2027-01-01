@@ -1,9 +1,55 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Cada persona solo puede leer y escribir sus propios datos
-    match /usuarios/{uid}/{document=**} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+    // Cambia CORREO_DEL_ADMINISTRADOR por el correo real al publicarlas
+    function admin() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'CORREO_DEL_ADMINISTRADOR';
+    }
+    function yo(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+    function bloqueado(uid, app) {
+      return exists(/databases/$(database)/documents/bloqueos/$(uid))
+        && get(/databases/$(database)/documents/bloqueos/$(uid)).data.get(app, false) == true;
+    }
+
+    // Datos de cada persona: nadie más los ve, tampoco el administrador
+    match /usuarios/{uid} {
+      allow read, write: if yo(uid) && !bloqueado(uid, 'vehiculo');
+    }
+    match /usuarios/{uid}/registros/{document=**} {
+      allow read, write: if yo(uid) && !bloqueado(uid, 'vehiculo');
+    }
+    match /usuarios/{uid}/ingresos/{document=**} {
+      allow read, write: if yo(uid) && !bloqueado(uid, 'ingresos');
+    }
+    // Las demás apps (por ejemplo, Mis metas de ahorro)
+    match /usuarios/{uid}/{app}/{document=**} {
+      allow read, write: if yo(uid) && !(app in ['registros', 'ingresos']);
+    }
+
+    // Nombre, correo y uso de cada app
+    match /perfiles/{uid} {
+      allow read: if admin() || yo(uid);
+      allow create, update: if yo(uid)
+        && request.resource.data.keys().hasOnly(['nombre', 'correo', 'apps'])
+        && request.resource.data.correo == request.auth.token.email
+        && request.resource.data.nombre is string
+        && request.resource.data.nombre.size() <= 100
+        && request.resource.data.apps.keys().hasOnly(['vehiculo', 'ingresos']);
+    }
+
+    match /avisos/{id} {
+      allow read: if admin()
+        || (request.auth != null && (resource.data.para == 'todos' || resource.data.para == request.auth.uid));
+      allow write: if admin();
+    }
+
+    match /bloqueos/{uid} {
+      allow read: if admin() || yo(uid);
+      allow write: if admin() && uid != request.auth.uid;
     }
   }
 }
