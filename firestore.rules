@@ -47,6 +47,12 @@ service cloud.firestore {
       allow write: if admin();
     }
 
+    // Versión mínima de cada app: la leen todos, también quien la usa sin cuenta
+    match /versiones/{app} {
+      allow read: if true;
+      allow write: if admin();
+    }
+
     match /bloqueos/{uid} {
       allow read: if admin() || yo(uid);
       allow write: if admin() && uid != request.auth.uid;

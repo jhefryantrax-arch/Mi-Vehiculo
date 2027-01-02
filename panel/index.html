@@ -29,7 +29,7 @@
     .head img { width: 34px; height: 34px; border-radius: 9px; }
     .head h1 { flex: 1; font-size: 1.08rem; }
     nav { max-width: 860px; margin: 8px auto 0; display: flex; }
-    nav button { flex: 1; min-height: 46px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--soft); font-weight: 650; }
+    nav button { flex: 1; min-width: 0; padding: 0 2px; font-size: .95rem; min-height: 46px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--soft); font-weight: 650; }
     nav button[aria-selected="true"] { color: var(--text); border-color: var(--accent); }
     main { max-width: 860px; margin: auto; padding: 18px 16px calc(40px + env(safe-area-inset-bottom, 0px)); }
 
@@ -81,6 +81,11 @@
     dialog::backdrop { background: rgba(3, 8, 18, .72); }
     dialog p { margin-top: 8px; white-space: pre-line; overflow-wrap: anywhere; }
     dialog .acts { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+    .gate { margin-top: 16px; padding: 16px; border-radius: 12px; background: var(--card); }
+    .gate h2 { margin: 0; }
+    .gate .field { background: var(--bg); }
+    .gate .acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+    .gate form .btn.main { width: auto; margin: 0; flex: 1; }
     #toast { position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); padding: 12px 18px; border-radius: 10px; background: var(--text); color: var(--bg); font-weight: 650; }
     @media (min-width: 640px) { .stats { grid-template-columns: repeat(4, 1fr); } }
   </style>
@@ -105,6 +110,7 @@
         <button role="tab" type="button" data-tab="resumen" aria-selected="true">Resumen</button>
         <button role="tab" type="button" data-tab="usuarios" aria-selected="false">Usuarios</button>
         <button role="tab" type="button" data-tab="avisos" aria-selected="false">Avisos</button>
+        <button role="tab" type="button" data-tab="versiones" aria-selected="false">Versiones</button>
       </nav>
     </header>
     <main>
@@ -145,6 +151,10 @@
         </form>
         <section><h2>Avisos enviados</h2><div id="notices"></div></section>
       </div>
+      <div id="tab-versiones" class="hidden">
+        <p class="soft">Obliga a actualizar las versiones viejas. Hasta la fecha límite la persona ve un aviso con los días que le quedan; después ya no puede usar la app hasta que instale la nueva. Sus datos no se borran.</p>
+        <div id="versions-form"></div>
+      </div>
     </main>
   </div>
 
@@ -176,6 +186,9 @@
     let people = [];
     let blocks = {};
     let notices = [];
+    let gates = {};
+    const latest = {};
+    const REPOS = { vehiculo: 'Mi-Vehiculo', ingresos: 'control-ingresos' };
 
     function el(tag, className = '', text = '') {
       const node = document.createElement(tag);
@@ -399,6 +412,100 @@
       $('f-hasta').value = peruDay(Date.now() + 7 * DAY);
     }
 
+    // ---------- Versiones ----------
+    function isOlder(a, b) {
+      const x = String(a).split('.').map(Number);
+      const y = String(b).split('.').map(Number);
+      for (let i = 0; i < Math.max(x.length, y.length); i++) {
+        if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0);
+      }
+      return false;
+    }
+
+    // Última APK publicada en GitHub: evita exigir una versión que todavía no existe
+    async function loadLatest() {
+      await Promise.all(Object.keys(APPS).map(async app => {
+        try {
+          const res = await fetch(`https://api.github.com/repos/jhefryantrax-arch/${REPOS[app]}/releases/latest`);
+          const data = await res.json();
+          const apk = data.assets.find(a => a.name.endsWith('.apk'));
+          latest[app] = { version: data.tag_name.replace(/^v/, ''), enlace: apk.browser_download_url };
+        } catch (err) {
+          console.error(err);
+        }
+      }));
+      renderGates();
+    }
+
+    function gateField(form, app, name, label, attrs) {
+      const l = el('label', '', label);
+      l.htmlFor = `g-${app}-${name}`;
+      const input = el('input', 'field');
+      Object.assign(input, { id: l.htmlFor, name, required: true }, attrs);
+      form.append(l, input);
+      return input;
+    }
+
+    function renderGates() {
+      // No borrar lo que se está escribiendo
+      if ($('versions-form').contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
+      $('versions-form').replaceChildren(...Object.keys(APPS).map(app => {
+        const gate = gates[app];
+        const on = Boolean(gate && gate.activo);
+        const last = latest[app];
+        const card = el('section', 'gate');
+        const title = el('h2', '', APPS[app]);
+        title.append(el('span', on ? 'tag bad' : 'tag', on ? 'Obligatoria' : 'Sin obligar'));
+        card.append(title);
+        if (last) card.append(el('p', 'soft', `Última publicada: ${last.version}`));
+        if (on) {
+          const behind = people.filter(p => p.apps && p.apps[app] && p.apps[app].plataforma !== 'web' && isOlder(p.apps[app].version, gate.minima)).length;
+          const past = gate.limite < peruDay(Date.now());
+          card.append(el('p', past ? 'state-bad' : 'state-wait',
+            `${past ? 'El plazo venció el' : 'Plazo hasta el'} ${gate.limite.split('-').reverse().join('/')}. ${behind === 1 ? 'Falta 1 persona' : `Faltan ${behind} personas`} por llegar a la ${gate.minima}.`));
+        }
+
+        const form = el('form');
+        const minima = gateField(form, app, 'minima', 'Versión mínima', {
+          pattern: '[0-9]+(\\.[0-9]+){1,3}', inputMode: 'decimal', maxLength: 20, placeholder: '1.2.0', value: on ? gate.minima : (last ? last.version : '')
+        });
+        const limite = gateField(form, app, 'limite', 'Último día para actualizar', {
+          type: 'date', min: peruDay(Date.now()), value: on ? gate.limite : peruDay(Date.now() + 14 * DAY)
+        });
+        if (on && gate.limite < limite.min) limite.min = gate.limite;
+        const enlace = gateField(form, app, 'enlace', 'Enlace de descarga', {
+          type: 'url', pattern: 'https://.*', maxLength: 500, placeholder: 'https://…', value: on ? gate.enlace : (last ? last.enlace : '')
+        });
+        const acts = el('div', 'acts');
+        const ok = el('button', 'btn main', on ? 'Guardar cambios' : 'Obligar a actualizar');
+        ok.type = 'submit';
+        acts.append(ok);
+        if (on) {
+          const offBtn = el('button', 'btn bad', 'Dejar de obligar');
+          offBtn.type = 'button';
+          offBtn.addEventListener('click', async () => {
+            if (await ask(`¿Dejar de obligar en ${APPS[app]}?`, 'Las versiones viejas volverán a funcionar cuando tengan internet.', 'Dejar de obligar')) {
+              await save(() => fb.fs.setDoc(fb.fs.doc(fb.db, 'versiones', app), { activo: false }, { merge: true }), 'Ya no es obligatorio.');
+            }
+          });
+          acts.append(offBtn);
+        }
+        form.append(acts);
+        form.addEventListener('submit', async event => {
+          event.preventDefault();
+          const rule = { activo: true, minima: minima.value.trim(), limite: limite.value, enlace: enlace.value.trim() };
+          if (!last) return toast('No se pudo comprobar la última versión publicada. Recarga el panel.');
+          if (isOlder(last.version, rule.minima)) return toast(`Esa versión no existe todavía. La última es la ${last.version}.`);
+          const text = `Quien tenga una versión anterior a la ${rule.minima} podrá usarla hasta el ${rule.limite.split('-').reverse().join('/')}. Después tendrá que actualizar.`;
+          if (!await ask(`¿Obligar a actualizar ${APPS[app]}?`, text, 'Sí, obligar')) return;
+          document.activeElement.blur();
+          await save(() => fb.fs.setDoc(fb.fs.doc(fb.db, 'versiones', app), rule), 'Listo. Las apps se enteran al tener internet.');
+        });
+        card.append(form);
+        return card;
+      }));
+    }
+
     async function save(job, done) {
       try {
         await job();
@@ -414,7 +521,7 @@
     // ---------- Sesión ----------
     function showTab(name) {
       document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
-      ['resumen', 'usuarios', 'avisos'].forEach(t => $(`tab-${t}`).classList.toggle('hidden', t !== name));
+      ['resumen', 'usuarios', 'avisos', 'versiones'].forEach(t => $(`tab-${t}`).classList.toggle('hidden', t !== name));
       window.scrollTo(0, 0);
     }
 
@@ -444,7 +551,13 @@
           renderPeople();
           renderTargets();
           renderNotices();
+          renderGates();
         }, denied),
+        // Si faltan las reglas de esta sección, el resto del panel sigue funcionando
+        fs.onSnapshot(fs.collection(db, 'versiones'), snap => {
+          gates = Object.fromEntries(snap.docs.map(d => [d.id, d.data()]));
+          renderGates();
+        }, err => console.error(err)),
         fs.onSnapshot(fs.collection(db, 'bloqueos'), snap => {
           blocks = Object.fromEntries(snap.docs.map(d => [d.id, d.data()]));
           renderPeople();
@@ -464,11 +577,13 @@
       people = [];
       blocks = {};
       notices = [];
+      gates = {};
       if (user) {
         loginError('');
         $('btn-login').textContent = 'Entrando…';
         $('btn-login').disabled = true;
         listen();
+        loadLatest();
       } else {
         $('app').classList.add('hidden');
         $('login').classList.remove('hidden');
